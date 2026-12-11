@@ -1,0 +1,12 @@
+#<Files "config.php">
+# #   Require all denied
+#</Files>
+
+AuthType Basic
+AuthName "shs"
+AuthUserFile /home/logicalm/stroke/stakeholders/.htpasswd
+Require valid-user
+
+<Files "config.php">
+    Require all denied
+</Files>

@@ -1,0 +1,10 @@
+# Secrets and logins
+config.php
+.htpasswd
+# Logs
+error_log
+.git-ftp.log
+# Data: never commit real stakeholder data
+*FULL*.sql
+FullDataAndSchema.sql
+data/
