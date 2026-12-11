@@ -120,6 +120,7 @@ require 'includes/header.php';
   </select>
   <label class="check-inline"><input type="checkbox" id="f-people" checked> People</label>
   <label class="check-inline"><input type="checkbox" id="f-orgs" checked> Organisations</label>
+  <button type="button" id="f-reset" class="btn btn-primary btn-sm" style="display:none">Show everything</button>
   <span id="f-count" class="cell-meta"></span>
 </div>
 
@@ -193,7 +194,12 @@ require 'includes/header.php';
 
   var fProject = document.getElementById('f-project'), fOrg = document.getElementById('f-org'),
       fCat = document.getElementById('f-cat'), fPeople = document.getElementById('f-people'),
-      fOrgs = document.getElementById('f-orgs'), fCount = document.getElementById('f-count');
+      fOrgs = document.getElementById('f-orgs'), fCount = document.getElementById('f-count'),
+      fReset = document.getElementById('f-reset');
+  fReset.addEventListener('click', function () {
+    fProject.value = ''; fOrg.value = ''; fCat.value = ''; fPeople.checked = true; fOrgs.checked = true;
+    map.closePopup(); apply(false); map.setView([54.5, -3], 5);
+  });
 
   function apply(fit) {
     var proj = +fProject.value || 0, org = +fOrg.value || 0, cat = fCat.value;
@@ -219,7 +225,14 @@ require 'includes/header.php';
     });
     cluster.clearLayers();
     cluster.addLayers(keepP.concat(keepO));
-    fCount.textContent = keepP.length + ' people, ' + keepO.length + ' organisations';
+    var filtered = proj || org || cat || !showP || !showO;
+    fReset.style.display = filtered ? '' : 'none';
+    var what = [];
+    if (org)  what.push(fOrg.options[fOrg.selectedIndex].text);
+    if (proj) what.push(fProject.options[fProject.selectedIndex].text);
+    if (cat)  what.push(fCat.options[fCat.selectedIndex].text);
+    fCount.textContent = (what.length ? 'Showing only ' + what.join(' + ') + ': ' : '') +
+      keepP.length + ' people, ' + keepO.length + ' organisations';
     if (fit && keepP.length + keepO.length) {
       map.fitBounds(L.featureGroup(keepP.concat(keepO)).getBounds().pad(0.2), { maxZoom: 12 });
     }
