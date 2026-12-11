@@ -1,4 +1,5 @@
 -- 2026-12-11: ORCID, map locations, photos and person categories
+-- ORCID details are read live from pub.orcid.org when a person page opens; nothing is stored.
 -- Database: logicalm_stroke_ecosystem (MariaDB)
 -- Adds only. Nothing existing is changed or removed. Safe to run more than once.
 
@@ -44,11 +45,3 @@ INSERT IGNORE INTO `person_categories` (`name`, `pin_colour`, `sort_order`) VALU
   ('Researcher',      '#534AB7', 20),
   ('Clinician',       '#1D9E75', 30),
   ('Charity',         '#BA7517', 40);
-
--- Cached public ORCID records, refreshed about once a day by the person page
-CREATE TABLE IF NOT EXISTS `orcid_cache` (
-  `orcid`      CHAR(19)   NOT NULL,
-  `record`     MEDIUMTEXT NOT NULL COMMENT 'JSON from pub.orcid.org v3.0',
-  `fetched_at` DATETIME   NOT NULL,
-  PRIMARY KEY (`orcid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
