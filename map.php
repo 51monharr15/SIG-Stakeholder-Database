@@ -143,7 +143,7 @@ require 'includes/header.php';
   var colourOf = {}; CATS.forEach(function (c) { colourOf[c.id] = c.colour; });
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 
-  var map = L.map('map', { zoomSnap: 0.5 }).setView([54.5, -3], 5);
+  var map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 240, wheelDebounceTime: 80 }).setView([54.5, -3], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

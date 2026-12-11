@@ -283,9 +283,11 @@ require 'includes/header.php';
     <div class="form-group">
       <label for="photo">Photo</label>
       <div class="photo-row">
-        <?= person_avatar(array_merge($person, ['full_name' => $person['full_name'] !== '' ? $person['full_name'] : '?']), 56) ?>
+        <span id="photo_preview"><?= person_avatar(array_merge($person, ['full_name' => $person['full_name'] !== '' ? $person['full_name'] : '?']), 72) ?></span>
         <div>
-          <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+          <label for="photo" class="btn btn-ghost btn-sm"><?= !empty($person['photo_file']) ? 'Choose a different photo' : 'Choose a photo' ?></label>
+          <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" style="position:absolute;left:-9999px">
+          <div id="photo_status" class="field-hint"></div>
           <?php if (!empty($person['photo_file'])): ?>
             <label class="check-inline"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>
           <?php endif; ?>
@@ -308,6 +310,22 @@ require 'includes/header.php';
 </div>
 
 <script>
+(function () {
+  var input = document.getElementById('photo'), box = document.getElementById('photo_preview'), status = document.getElementById('photo_status');
+  if (!input) return;
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    if (!file) { status.textContent = ''; return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { status.textContent = 'That isn\'t a JPEG, PNG or WebP image.'; status.className = 'field-hint text-danger'; return; }
+    if (file.size > 5 * 1024 * 1024) { status.textContent = 'That photo is over 5 MB.'; status.className = 'field-hint text-danger'; return; }
+    var img = document.createElement('img');
+    img.className = 'avatar'; img.style.cssText = 'width:72px;height:72px';
+    img.src = URL.createObjectURL(file);
+    box.innerHTML = ''; box.appendChild(img);
+    status.textContent = 'New photo ready. Press Save to upload it.';
+    status.className = 'field-hint text-success';
+  });
+})();
 (function () {
   var f = document.getElementById('orcid'), hint = document.getElementById('orcid_hint');
   if (!f) return;
