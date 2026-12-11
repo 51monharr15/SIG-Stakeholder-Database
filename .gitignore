@@ -8,3 +8,4 @@ error_log
 *FULL*.sql
 FullDataAndSchema.sql
 data/
+uploads/photos/

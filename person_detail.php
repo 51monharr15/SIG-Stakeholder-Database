@@ -9,7 +9,7 @@ $p  = get_person_or_redirect($pdo, $id);
 // Org roles
 $stmt = $pdo->prepare('
     SELECT r.person_org_role_id,
-           o.organisation_id, o.name AS orgname, o.org_type, o.country AS orgcountry,
+           o.organisation_id, o.name AS orgname, o.org_type, o.country AS orgcountry, o.town AS orgtown,
            r.role_title, r.start_year, r.end_year, r.notes
     FROM person_organisation_roles r
     JOIN organisations o ON r.organisation_id = o.organisation_id
@@ -32,6 +32,18 @@ $projroles = $stmt->fetchAll();
 
 // Domains
 $domains = entity_domains($pdo, 'person', $id);
+
+// Categories, and the public ORCID record read live (not stored)
+$categories = person_categories_for($pdo, $id);
+$orcidData  = !empty($p['orcid']) ? orcid_public_summary($p['orcid']) : null;
+
+// Where they show on the map: their own town, else their first organisation that has one
+$mapTown = null;
+if (empty($p['town'])) {
+    foreach ($orgroles as $r) {
+        if (!empty($r['orgtown'])) { $mapTown = $r['orgtown'] . ' (via ' . $r['orgname'] . ')'; break; }
+    }
+}
 
 // Colleagues via shared orgs
 $stmt = $pdo->prepare('
@@ -124,6 +136,27 @@ require 'includes/header.php';
 <div class="card">
   <div class="card-header">Profile</div>
   <div class="card-body">
+    <div class="profile-head">
+      <?= person_avatar($p, 72) ?>
+      <div>
+        <?php if ($categories): ?>
+          <div><?php foreach ($categories as $c) echo category_chip($c); ?></div>
+        <?php endif; ?>
+        <?php if (!empty($p['orcid'])): ?>
+          <p><a class="orcid-badge" href="https://orcid.org/<?= h($p['orcid']) ?>" target="_blank" rel="noopener">https://orcid.org/<?= h($p['orcid']) ?></a></p>
+        <?php endif; ?>
+        <p><strong>Town:</strong>
+          <?php if (!empty($p['town'])): ?>
+            <?= h($p['town']) ?><?php if ($p['latitude'] === null): ?> <span class="text-warning">(not found on the map)</span><?php endif; ?>
+          <?php elseif ($mapTown): ?>
+            <span class="cell-empty">not set; shown on the map at <?= h($mapTown) ?></span>
+          <?php else: ?>
+            <span class="cell-empty">not set; not on the map</span>
+          <?php endif; ?>
+          · <a href="map.php?person=<?= $id ?>">View on map</a>
+        </p>
+      </div>
+    </div>
     <?php if ($p['country']): ?>
       <p><strong>Country:</strong> <?= country_flag($p['country']) ?> <?= h($p['country']) ?></p>
     <?php endif; ?>
@@ -141,6 +174,49 @@ require 'includes/header.php';
     <?php endif; ?>
   </div>
 </div>
+
+<?php if (!empty($p['orcid'])): ?>
+<div class="card">
+  <div class="card-header">From ORCID</div>
+  <div class="card-body">
+    <?php if ($orcidData === null): ?>
+      <p class="cell-empty">ORCID didn't respond just now. <a href="https://orcid.org/<?= h($p['orcid']) ?>" target="_blank" rel="noopener">Open their record on orcid.org</a>.</p>
+    <?php else: ?>
+      <?php if ($orcidData['name'] !== ''): ?><p><strong>Name on ORCID:</strong> <?= h($orcidData['name']) ?></p><?php endif; ?>
+      <?php if ($orcidData['bio'] !== ''): ?><p><?= nl2br(h($orcidData['bio'])) ?></p><?php endif; ?>
+
+      <?php foreach (['employments' => 'Employment', 'educations' => 'Education'] as $key => $label): ?>
+        <?php if (!empty($orcidData[$key])): ?>
+          <p><strong><?= $label ?></strong></p>
+          <ul class="orcid-list">
+            <?php foreach ($orcidData[$key] as $a): ?>
+              <li><?= h($a['org']) ?><?= $a['city'] !== '' ? ', ' . h($a['city']) : '' ?><?php
+                $bits = array_filter([$a['role'], $a['dept']]);
+                echo $bits ? ' · ' . h(implode(', ', $bits)) : '';
+                if ($a['start'] !== '' || $a['end'] !== '') echo ' <span class="cell-meta">(' . h($a['start']) . '–' . h($a['end'] !== '' ? $a['end'] : 'now') . ')</span>';
+              ?></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      <?php endforeach; ?>
+
+      <?php if (!empty($orcidData['works'])): ?>
+        <p><strong>Works</strong> <span class="cell-meta">(<?= count($orcidData['works']) ?>, newest first)</span></p>
+        <ul class="orcid-list">
+          <?php foreach (array_slice($orcidData['works'], 0, 10) as $w): ?>
+            <li><?php if ($w['url'] !== ''): ?><a href="<?= h($w['url']) ?>" target="_blank" rel="noopener"><?= h($w['title']) ?></a><?php else: ?><?= h($w['title']) ?><?php endif; ?>
+              <span class="cell-meta"><?= h(implode(' · ', array_filter([$w['journal'], $w['year']]))) ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+        <?php if (count($orcidData['works']) > 10): ?>
+          <p><a href="https://orcid.org/<?= h($p['orcid']) ?>" target="_blank" rel="noopener">All <?= count($orcidData['works']) ?> works on orcid.org</a></p>
+        <?php endif; ?>
+      <?php endif; ?>
+      <p class="orcid-source">Read live from their public ORCID record each time this page opens. Nothing is stored here.</p>
+    <?php endif; ?>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="rel-section">
   <h2>Domains <span class="rel-count"><?= count($domains) ?></span></h2>

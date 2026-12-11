@@ -1,0 +1,5 @@
+# Uploaded photos: never run scripts here, never list the folder
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar|php\d|pl|py|cgi|sh|html?|svg)$">
+    Require all denied
+</FilesMatch>

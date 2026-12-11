@@ -17,12 +17,16 @@ $organisation = [
     'address'  => '',
     'website'  => '',
     'notes'    => '',
+    'town'     => '',
+    'latitude' => null,
+    'longitude'=> null,
 ];
+$warnings = [];
 
 if ($id > 0) {
     $row = get_organisation_by_id($pdo, $id);
     if ($row !== null) {
-        $organisation = $row;
+        $organisation = array_merge($organisation, $row);
         $editing = true;
     } else {
         set_flash('error', 'Organisation not found.');
@@ -73,11 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Name is required.';
     }
 
+    $oldTown = $editing ? ($row['town'] ?? null) : null;
+    $organisation['town'] = trim($_POST['town'] ?? '');
+    if (empty($errors)) {
+        $warn = null;
+        [$organisation['latitude'], $organisation['longitude']] = resolve_location(
+            $organisation['town'], (string)$organisation['country'], $oldTown,
+            $editing ? $row['latitude'] : null, $editing ? $row['longitude'] : null, $warn);
+        if ($warn) $warnings[] = $warn;
+    }
+
     if (empty($errors)) {
         if ($editing) {
             $stmt = $pdo->prepare("
                 UPDATE organisations
-                SET name = ?, org_type = ?, country = ?, email = ?, phone = ?, address = ?, website = ?, notes = ?
+                SET name = ?, org_type = ?, country = ?, email = ?, phone = ?, address = ?, website = ?, notes = ?,
+                    town = ?, latitude = ?, longitude = ?
                 WHERE organisation_id = ?
             ");
             $stmt->execute([
@@ -89,14 +104,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $organisation['address'] !== '' ? $organisation['address'] : null,
                 $organisation['website'] !== '' ? $organisation['website'] : null,
                 $organisation['notes']   !== '' ? $organisation['notes']   : null,
+                $organisation['town']    !== '' ? $organisation['town']    : null,
+                $organisation['latitude'],
+                $organisation['longitude'],
                 $id,
             ]);
-            set_flash('success', 'Organisation updated.');
+            set_flash($warnings ? 'warning' : 'success', trim('Organisation updated. ' . implode(' ', $warnings)));
             redirect('organisation_detail.php?id=' . $id);
         } else {
             $stmt = $pdo->prepare("
-                INSERT INTO organisations (name, org_type, country, email, phone, address, website, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO organisations (name, org_type, country, email, phone, address, website, notes, town, latitude, longitude)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $stmt->execute([
                 $organisation['name'],
@@ -107,9 +125,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $organisation['address']  !== '' ? $organisation['address']  : null,
                 $organisation['website'] !== '' ? $organisation['website']  : null,
                 $organisation['notes']    !== '' ? $organisation['notes']    : null,
+                $organisation['town']     !== '' ? $organisation['town']     : null,
+                $organisation['latitude'],
+                $organisation['longitude'],
             ]);
             $newId = (int)$pdo->lastInsertId();
-            set_flash('success', 'Organisation added.');
+            set_flash($warnings ? 'warning' : 'success', trim('Organisation added. ' . implode(' ', $warnings)));
             redirect('organisation_detail.php?id=' . $newId);
         }
     }
@@ -197,6 +218,16 @@ require 'includes/header.php';
       <div id="country_other_wrap" style="display:none; margin-top:0.5rem;">
         <input type="text" id="country_other" name="country_other"
                class="form-control" placeholder="Type new country…">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="town">Town</label>
+      <input type="text" id="town" name="town"
+             value="<?= h($organisation['town'] ?? '') ?>"
+             class="form-control" placeholder="Edinburgh">
+      <div class="field-hint">Main office town. Used to place it, and its people without their own town, on the map.
+        <?php if (!empty($organisation['town']) && $organisation['latitude'] === null): ?><span class="text-warning">Not found on the map yet.</span><?php endif; ?>
       </div>
     </div>
 

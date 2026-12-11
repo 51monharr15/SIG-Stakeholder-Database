@@ -20,6 +20,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <a href="/stakeholders/frameworks.php">Frameworks</a>
   <a href="/stakeholders/domains.php">Domains</a>
   <a href="/stakeholders/funding_schemes.php">Funding</a>
+  <a href="/stakeholders/map.php">Map</a>
   <a href="https://stroke.logicalmodel.net/flarum" target="_blank">&#8599; Community</a>
   <?php if (!empty($breadcrumbs)): ?>
   <div class="breadcrumb-in-nav">

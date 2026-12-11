@@ -122,6 +122,11 @@ require 'includes/header.php';
     <?php if ($o['country']): ?>
       <p><strong>Country:</strong> <?= country_flag($o['country']) ?> <?= h($o['country']) ?></p>
     <?php endif; ?>
+    <p><strong>Town:</strong>
+      <?php if (!empty($o['town'])): ?><?= h($o['town']) ?><?php if ($o['latitude'] === null): ?> <span class="text-warning">(not found on the map)</span><?php endif; ?>
+      <?php else: ?><span class="cell-empty">not set; not on the map</span><?php endif; ?>
+      · <a href="map.php?org=<?= (int)$o['organisation_id'] ?>">View on map</a>
+    </p>
     <?php if (!empty($o['email']) || !empty($o['phone'])): ?>
     <div class="profile-contact-row">
       <p class="profile-email"><strong>Email:</strong> <?php if (!empty($o['email'])): ?><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a><?php else: ?><span class="cell-empty">—</span><?php endif; ?></p>

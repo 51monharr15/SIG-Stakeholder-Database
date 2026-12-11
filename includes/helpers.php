@@ -1,7 +1,7 @@
 <?php // stakeholders/includes/helpers.php
 
-function h(string $s): string {
-    return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+function h(?string $s): string {
+    return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
 /** Build URL for sortable column (toggle asc/desc when same column). */
@@ -45,7 +45,7 @@ function flash(string $key): ?string {
 
 function show_flash(): void {
     // Flash messages may contain user content (e.g. entity names); always escape for HTML output.
-    foreach (['success','danger','info','error'] as $type) {
+    foreach (['success','warning','danger','info','error'] as $type) {
         $msg = flash($type);
         if ($msg) {
             $alertClass = ($type === 'error') ? 'danger' : $type;
@@ -108,25 +108,34 @@ function get_person_or_redirect(PDO $pdo, int $id, string $url = 'persons.php'):
 }
 
 /** Persons list with optional search/country filter and sort; includes GROUP_CONCAT orgs. */
-function get_persons_list(PDO $pdo, string $search = '', string $country = '', string $sortBy = 'full_name', string $order = 'asc'): array {
+function get_persons_list(PDO $pdo, string $search = '', string $country = '', string $sortBy = 'full_name', string $order = 'asc', int $categoryId = 0): array {
     $params = [];
     $where  = [];
     if ($search !== '') {
-        $where[]  = '(p.full_name LIKE ? OR p.notes LIKE ?)';
+        $where[]  = '(p.full_name LIKE ? OR p.notes LIKE ? OR p.orcid LIKE ? OR p.town LIKE ?)';
         $params[] = '%' . $search . '%';
         $params[] = '%' . $search . '%';
+        $params[] = '%' . $search . '%';
+        $params[] = '%' . $search . '%';
+    }
+    if ($categoryId > 0) {
+        $where[]  = 'EXISTS (SELECT 1 FROM person_category_links cl WHERE cl.person_id = p.person_id AND cl.category_id = ?)';
+        $params[] = $categoryId;
     }
     if ($country !== '') {
         $where[]  = 'p.country = ?';
         $params[] = $country;
     }
-    $allowedSort = ['full_name' => 'p.full_name', 'preferred_name' => 'p.preferred_name', 'country' => 'p.country', 'orgs' => 'orgs'];
+    $allowedSort = ['full_name' => 'p.full_name', 'preferred_name' => 'p.preferred_name', 'country' => 'p.country', 'town' => 'p.town', 'orgs' => 'orgs'];
     if (!isset($allowedSort[$sortBy])) {
         $sortBy = 'full_name';
     }
     $sortCol = $allowedSort[$sortBy];
     $order   = strtolower($order) === 'desc' ? 'DESC' : 'ASC';
-    $sql = 'SELECT p.person_id, p.full_name, p.preferred_name, p.country,
+    $sql = 'SELECT p.person_id, p.full_name, p.preferred_name, p.country, p.town, p.orcid, p.photo_file,
+                   (SELECT GROUP_CONCAT(CONCAT(c.pin_colour, \'|\', c.name) ORDER BY c.sort_order SEPARATOR \';;\')
+                      FROM person_category_links cl JOIN person_categories c ON c.category_id = cl.category_id
+                     WHERE cl.person_id = p.person_id) AS cats,
                    GROUP_CONCAT(DISTINCT o.name ORDER BY o.name SEPARATOR \', \') AS orgs,
                    GROUP_CONCAT(DISTINCT CONCAT(o.organisation_id, \':::\', REPLACE(REPLACE(COALESCE(o.name,\'\'), \':::\', \' \'), \'|||\', \' \')) ORDER BY o.name SEPARATOR \'|||\') AS orgs_links
             FROM persons p
@@ -135,7 +144,7 @@ function get_persons_list(PDO $pdo, string $search = '', string $country = '', s
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
-    $sql .= ' GROUP BY p.person_id, p.full_name, p.preferred_name, p.country ORDER BY ' . $sortCol . ' ' . $order;
+    $sql .= ' GROUP BY p.person_id, p.full_name, p.preferred_name, p.country, p.town, p.orcid, p.photo_file ORDER BY ' . $sortCol . ' ' . $order;
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -346,4 +355,210 @@ function country_flag(string $country): string {
         'New Zealand'      => '🇳🇿',
     ];
     return $map[$country] ?? '🌐';
+}
+
+/* ===== ORCID, map locations, categories, photos (added 2026-12-11) ===== */
+
+/** Accepts an iD typed any way (with or without dashes, or as an orcid.org URL); returns 0000-0000-0000-000X or the trimmed input. */
+function orcid_normalise(string $s): string {
+    $s = strtoupper(trim($s));
+    if ($s === '') return '';
+    if (preg_match('/(\d{4})-?(\d{4})-?(\d{4})-?(\d{3}[\dX])/', $s, $m)) {
+        return $m[1] . '-' . $m[2] . '-' . $m[3] . '-' . $m[4];
+    }
+    return $s;
+}
+
+/** True when the iD has the right shape and its check digit (ISO 7064 11,2) is correct. */
+function orcid_valid(string $id): bool {
+    if (!preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/', $id)) return false;
+    $d = str_replace('-', '', $id);
+    $total = 0;
+    for ($i = 0; $i < 15; $i++) {
+        $total = ($total + (int)$d[$i]) * 2;
+    }
+    $check = (12 - $total % 11) % 11;
+    return $d[15] === ($check === 10 ? 'X' : (string)$check);
+}
+
+/** GET a URL and decode JSON. Returns null on any failure. */
+function http_get_json(string $url, array $headers = [], int $timeout = 6): ?array {
+    $headers[] = 'User-Agent: SIG-Stakeholder-Database/1.0 (https://stroke.logicalmodel.net)';
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_CONNECTTIMEOUT => $timeout,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_FOLLOWLOCATION => true,
+        ]);
+        $body = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($body === false || $code < 200 || $code >= 300) return null;
+    } else {
+        $ctx  = stream_context_create(['http' => ['timeout' => $timeout, 'header' => implode("\r\n", $headers)]]);
+        $body = @file_get_contents($url, false, $ctx);
+        if ($body === false) return null;
+    }
+    $data = json_decode($body, true);
+    return is_array($data) ? $data : null;
+}
+
+/** Reads a public ORCID record live (nothing is stored). Returns a short summary or null. */
+function orcid_public_summary(string $orcid): ?array {
+    $rec = http_get_json('https://pub.orcid.org/v3.0/' . rawurlencode($orcid) . '/record', ['Accept: application/json']);
+    if (!$rec) return null;
+    $person = $rec['person'] ?? [];
+    $acts   = $rec['activities-summary'] ?? [];
+    $name   = trim(($person['name']['given-names']['value'] ?? '') . ' ' . ($person['name']['family-name']['value'] ?? ''));
+    $affs = function (string $section, string $key) use ($acts): array {
+        $out = [];
+        foreach (($acts[$section]['affiliation-group'] ?? []) as $g) {
+            foreach (($g['summaries'] ?? []) as $s) {
+                $x = $s[$key] ?? null;
+                if (!$x) continue;
+                $out[] = [
+                    'org'   => $x['organization']['name'] ?? '',
+                    'city'  => $x['organization']['address']['city'] ?? '',
+                    'role'  => $x['role-title'] ?? '',
+                    'dept'  => $x['department-name'] ?? '',
+                    'start' => $x['start-date']['year']['value'] ?? '',
+                    'end'   => $x['end-date']['year']['value'] ?? '',
+                ];
+            }
+        }
+        return $out;
+    };
+    $works = [];
+    foreach (($acts['works']['group'] ?? []) as $g) {
+        $w = $g['work-summary'][0] ?? null;
+        if (!$w) continue;
+        $url = $w['url']['value'] ?? '';
+        foreach (($w['external-ids']['external-id'] ?? []) as $e) {
+            if (($e['external-id-type'] ?? '') === 'doi') { $url = 'https://doi.org/' . $e['external-id-value']; break; }
+        }
+        $works[] = [
+            'title'   => $w['title']['title']['value'] ?? '',
+            'year'    => $w['publication-date']['year']['value'] ?? '',
+            'journal' => $w['journal-title']['value'] ?? '',
+            'url'     => $url,
+        ];
+    }
+    usort($works, function ($a, $b) { return strcmp((string)$b['year'], (string)$a['year']); });
+    return [
+        'name'        => $name,
+        'bio'         => $person['biography']['content'] ?? '',
+        'employments' => $affs('employments', 'employment-summary'),
+        'educations'  => $affs('educations', 'education-summary'),
+        'works'       => $works,
+    ];
+}
+
+/** Looks a town up on OpenStreetMap once (when saving). Returns [lat, lon] or null. */
+function geocode_town(string $town, string $country = ''): ?array {
+    $town = trim($town);
+    if ($town === '') return null;
+    $vague = ['global', 'world', 'europe', 'international', ''];
+    $q = in_array(strtolower(trim($country)), $vague, true) ? $town : $town . ', ' . $country;
+    $r = http_get_json('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' . rawurlencode($q), ['Accept-Language: en']);
+    if (!$r || empty($r[0]['lat'])) return null;
+    return [round((float)$r[0]['lat'], 6), round((float)$r[0]['lon'], 6)];
+}
+
+/** Works out a record's map position from its town: keeps the old one if the town hasn't changed. */
+function resolve_location(string $town, string $country, ?string $oldTown, $oldLat, $oldLon, ?string &$warning): array {
+    $warning = null;
+    if ($town === '') return [null, null];
+    if ($oldTown !== null && $town === $oldTown && $oldLat !== null && $oldLon !== null) return [$oldLat, $oldLon];
+    $pos = geocode_town($town, $country);
+    if ($pos === null) {
+        $warning = 'Couldn\'t find "' . $town . '" on the map. The town is saved; check the spelling or add the county or country.';
+        return [null, null];
+    }
+    return $pos;
+}
+
+function get_person_categories(PDO $pdo): array {
+    return $pdo->query('SELECT category_id, name, pin_colour FROM person_categories ORDER BY sort_order, name')->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function get_person_category_ids(PDO $pdo, int $personId): array {
+    $stmt = $pdo->prepare('SELECT category_id FROM person_category_links WHERE person_id = ?');
+    $stmt->execute([$personId]);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+function person_categories_for(PDO $pdo, int $personId): array {
+    $stmt = $pdo->prepare('SELECT c.category_id, c.name, c.pin_colour FROM person_category_links l
+                           JOIN person_categories c ON c.category_id = l.category_id
+                           WHERE l.person_id = ? ORDER BY c.sort_order, c.name');
+    $stmt->execute([$personId]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function set_person_categories(PDO $pdo, int $personId, array $ids): void {
+    $pdo->prepare('DELETE FROM person_category_links WHERE person_id = ?')->execute([$personId]);
+    $ins = $pdo->prepare('INSERT IGNORE INTO person_category_links (person_id, category_id) VALUES (?, ?)');
+    foreach (array_unique(array_map('intval', $ids)) as $cid) {
+        if ($cid > 0) $ins->execute([$personId, $cid]);
+    }
+}
+
+/** Small coloured label for a category. */
+function category_chip(array $c): string {
+    return '<span class="cat-chip"><span class="cat-dot" style="background:' . h($c['pin_colour']) . '"></span>' . h($c['name']) . '</span>';
+}
+
+function photo_dir(): string {
+    return dirname(__DIR__) . '/uploads/photos';
+}
+
+function photo_url(?string $file): ?string {
+    if (!$file) return null;
+    $path = photo_dir() . '/' . $file;
+    $v = is_file($path) ? filemtime($path) : 0;
+    return '/stakeholders/uploads/photos/' . rawurlencode($file) . '?v=' . $v;
+}
+
+function initials(string $name): string {
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $first = $parts[0] ?? '';
+    $last  = count($parts) > 1 ? $parts[count($parts) - 1] : '';
+    return strtoupper(mb_substr($first, 0, 1) . mb_substr($last, 0, 1));
+}
+
+/** Photo if there is one, otherwise initials in a circle. */
+function person_avatar(array $p, int $size = 64): string {
+    $url = photo_url($p['photo_file'] ?? null);
+    $style = 'width:' . $size . 'px;height:' . $size . 'px;font-size:' . round($size * 0.36) . 'px';
+    if ($url) {
+        return '<img class="avatar" src="' . h($url) . '" alt="" style="' . $style . '">';
+    }
+    return '<span class="avatar avatar-initials" style="' . $style . '">' . h(initials($p['full_name'] ?? '')) . '</span>';
+}
+
+/** Saves an uploaded photo as uploads/photos/person_ID.ext. Returns the file name, or null (with $error set on failure). */
+function save_person_photo(int $personId, array $file, ?string &$error): ?string {
+    $error = null;
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
+    if ($file['error'] !== UPLOAD_ERR_OK)         { $error = 'The photo didn\'t upload. Try again.'; return null; }
+    if ($file['size'] > 5 * 1024 * 1024)          { $error = 'The photo must be under 5 MB.'; return null; }
+    $info  = @getimagesize($file['tmp_name']);
+    $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+    $ext   = $types[$info[2] ?? 0] ?? null;
+    if (!$ext)                                    { $error = 'The photo must be a JPEG, PNG or WebP image.'; return null; }
+    $dir = photo_dir();
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) { $error = 'Couldn\'t create the photos folder.'; return null; }
+    delete_person_photo($personId);
+    $name = 'person_' . $personId . '.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) { $error = 'Couldn\'t save the photo.'; return null; }
+    return $name;
+}
+
+function delete_person_photo(int $personId): void {
+    foreach (glob(photo_dir() . '/person_' . $personId . '.*') ?: [] as $old) {
+        @unlink($old);
+    }
 }
