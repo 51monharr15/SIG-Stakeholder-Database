@@ -14,3 +14,9 @@ Require valid-user
 <Files "auth_config.php">
     Require all denied
 </Files>
+
+# Pages that must work without the site password: signing in, following a claim link,
+# and the "stop messages" link in emails. They show nothing from the database.
+<FilesMatch "^(login|logout|auth_email|auth_start|auth_callback|invite|unsubscribe)\.php$|^style\.css$">
+    Require all granted
+</FilesMatch>

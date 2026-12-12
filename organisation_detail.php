@@ -128,6 +128,7 @@ require 'includes/header.php';
       · <a href="map.php?org=<?= (int)$o['organisation_id'] ?>">View on map</a>
     </p>
     <?= render_admin_line($pdo, 'organisation', (int)$o['organisation_id']) ?>
+    <?= render_group_message_line($pdo, 'organisation', (int)$o['organisation_id']) ?>
     <?php if (!empty($o['email']) || !empty($o['phone'])): ?>
     <div class="profile-contact-row">
       <p class="profile-email"><strong>Email:</strong> <?php if (!empty($o['email'])): ?><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a><?php else: ?><span class="cell-empty">—</span><?php endif; ?></p>

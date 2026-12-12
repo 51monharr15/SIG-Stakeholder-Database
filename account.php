@@ -23,7 +23,7 @@ $pageTitle   = 'Your account';
 $breadcrumbs = [['label' => 'Your account']];
 require 'includes/header.php';
 ?>
-<div class="page-header"><div><h1>Your account</h1><div class="subtitle"><a href="help.php#permissions">What you can change</a> · <a href="help.php#invites">How your entry is linked</a></div></div></div>
+<div class="page-header"><div><h1>Your account</h1><div class="subtitle"><a href="help.php#permissions">What you can change</a> · <a href="help.php#claiming">How your entry is linked</a></div></div></div>
 <?php show_flash(); ?>
 
 <div class="card">
@@ -42,6 +42,20 @@ require 'includes/header.php';
     <?php endif; ?>
   </div>
 </div>
+
+<?php if ($me['person_id']):
+  $am = $pdo->prepare('SELECT accept_messages FROM persons WHERE person_id = ?'); $am->execute([(int)$me['person_id']]); $accept = (int)$am->fetchColumn(); ?>
+<div class="card" id="messages">
+  <div class="card-header">Messages <?= help_link('messaging') ?></div>
+  <div class="card-body">
+    <form method="POST" action="admin_action.php">
+      <?= csrf_field() ?><input type="hidden" name="action" value="set_accept_messages"><input type="hidden" name="back" value="account.php#messages">
+      <label class="check-inline"><input type="checkbox" name="accept_messages" value="1" <?= $accept ? 'checked' : '' ?> onchange="this.form.submit()"> Accept messages from other database users</label>
+    </form>
+    <p class="field-hint">They never see your email address unless you reply; you see theirs. Turning this off means people can't reach you through the database.</p>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="card">
   <div class="card-header">Ways you sign in</div>

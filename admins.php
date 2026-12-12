@@ -52,6 +52,49 @@ require 'includes/header.php';
 </table>
 </div>
 
+<?php
+$claims = $pdo->query('SELECT c.claimed_at, c.method, c.email, c.person_id, p.full_name FROM person_claims c LEFT JOIN persons p ON p.person_id = c.person_id ORDER BY c.claim_id DESC LIMIT 50')->fetchAll(PDO::FETCH_ASSOC);
+$msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.group_id, COALESCE(ps.full_name, u.display_name) AS sender, pr.full_name AS recipient, pr.person_id AS rid,
+                              COALESCE(o.name, pj.name) AS groupname
+                       FROM message_log m LEFT JOIN users u ON u.user_id = m.sender_user_id LEFT JOIN persons ps ON ps.person_id = u.person_id
+                       LEFT JOIN persons pr ON pr.person_id = m.recipient_person_id
+                       LEFT JOIN organisations o ON m.group_type = "organisation" AND o.organisation_id = m.group_id
+                       LEFT JOIN projects pj ON m.group_type = "project" AND pj.project_id = m.group_id
+                       ORDER BY m.message_id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC);
+?>
+<p class="inline-field"><strong>Duplicate people</strong><?= help_link('merging') ?>: <a class="btn btn-sm btn-secondary" href="merge.php">Merge entries</a></p>
+
+<div class="rel-section">
+  <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= count($claims) ?></span></h2>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>When</th><th>Entry</th><th>How</th><th>Address or iD used</th></tr></thead>
+    <tbody>
+    <?php foreach ($claims as $c): ?>
+      <tr><td><?= h($c['claimed_at']) ?></td>
+          <td><?= $c['person_id'] ? '<a href="person_detail.php?id=' . (int)$c['person_id'] . '">' . h($c['full_name']) . '</a>' : '<span class="cell-empty">deleted</span>' ?></td>
+          <td><?= h($c['method']) ?></td><td><?= h($c['email'] ?? '') ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$claims): ?><tr><td colspan="4" class="cell-empty">None yet.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="rel-section">
+  <h2><span>Messages sent <?= help_link('messaging') ?></span> <span class="rel-count"><?= count($msgs) ?></span></h2>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>When</th><th>From</th><th>To</th><th>Address used</th></tr></thead>
+    <tbody>
+    <?php foreach ($msgs as $m): ?>
+      <tr><td><?= h($m['sent_at']) ?></td><td><?= h($m['sender'] ?? '') ?></td>
+          <td><?= $m['group_type'] ? 'Everyone in ' . h($m['groupname']) . ' (' . (int)$m['recipients'] . ')' : ($m['rid'] ? '<a href="person_detail.php?id=' . (int)$m['rid'] . '">' . h($m['recipient']) . '</a>' : '') ?></td>
+          <td><?= h($m['via']) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$msgs): ?><tr><td colspan="4" class="cell-empty">None yet.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+  <p class="field-hint">Message text is never stored.</p>
+</div>
+
 <div class="rel-section">
   <h2><span>Recent changes <?= help_link('change-log') ?></span></h2>
   <div class="table-wrap"><table class="data-table">

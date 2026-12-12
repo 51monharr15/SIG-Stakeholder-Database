@@ -395,3 +395,5 @@ footer.site-footer {
 .invite-link { display: inline-block; width: auto; min-width: 20rem; max-width: 100%; }
 /* Placeholders must never look like a filled-in value (style guide R42) */
 ::placeholder { color: #9a9a9a; font-style: italic; opacity: 1; }
+.input-inline { display: inline-block; width: auto; min-width: 14rem; padding: .2rem .4rem; font-size: .85rem; }
+.rel-section h2 > span:first-child { margin-right: auto; }

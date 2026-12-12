@@ -9,7 +9,7 @@ $p  = get_person_or_redirect($pdo, $id);
 // Org roles
 $stmt = $pdo->prepare('
     SELECT r.person_org_role_id,
-           o.organisation_id, o.name AS orgname, o.org_type, o.country AS orgcountry, o.town AS orgtown,
+           o.organisation_id, o.name AS orgname, o.org_type, o.country AS orgcountry, o.town AS orgtown, r.email AS roleemail,
            r.role_title, r.start_year, r.end_year, r.notes
     FROM person_organisation_roles r
     JOIN organisations o ON r.organisation_id = o.organisation_id
@@ -22,7 +22,7 @@ $orgroles = $stmt->fetchAll();
 $stmt = $pdo->prepare('
     SELECT r.person_project_role_id,
            pr.project_id, pr.name AS projname, pr.project_type, pr.acronym,
-           r.role_title, r.notes
+           r.role_title, r.notes, r.email AS roleemail
     FROM person_project_roles r
     JOIN projects pr ON r.project_id = pr.project_id
     WHERE r.person_id = ?
@@ -156,18 +156,23 @@ require 'includes/header.php';
           · <a href="map.php?person=<?= $id ?>">View on map</a>
         </p>
         <?= render_person_signin_line($pdo, $id, $p['email'] ?? null) ?>
+        <?= render_person_message_line($pdo, $p) ?>
       </div>
     </div>
     <?php if ($p['country']): ?>
       <p><strong>Country:</strong> <?= country_flag($p['country']) ?> <?= h($p['country']) ?></p>
     <?php endif; ?>
-    <?php if (!empty($p['email']) || !empty($p['phone'])): ?>
+    <?php $seeContact = can_see_person_contact($pdo, $id); ?>
+    <?php if (!$seeContact && (!empty($p['email']) || !empty($p['phone']) || !empty($p['address']))): ?>
+      <p class="inline-field"><strong>Contact details</strong><?= help_link('contact-details') ?>: recorded, shown to this person and the admins of their organisations and projects</p>
+    <?php endif; ?>
+    <?php if ($seeContact && (!empty($p['email']) || !empty($p['phone']))): ?>
     <div class="profile-contact-row">
       <p class="profile-email"><strong>Email:</strong> <?php if (!empty($p['email'])): ?><a href="mailto:<?= h($p['email']) ?>"><?= h($p['email']) ?></a><?php else: ?><span class="cell-empty">—</span><?php endif; ?></p>
       <p class="profile-phone"><strong>Phone:</strong> <?= !empty($p['phone']) ? h($p['phone']) : '<span class="cell-empty">—</span>' ?></p>
     </div>
     <?php endif; ?>
-    <?php if (!empty($p['address'])): ?>
+    <?php if ($seeContact && !empty($p['address'])): ?>
       <p><strong>Address:</strong><br><?= nl2br(h($p['address'])) ?></p>
     <?php endif; ?>
     <?php if ($p['notes']): ?>
@@ -257,7 +262,7 @@ require 'includes/header.php';
             <br><small style="color:var(--muted)"><?= h($r['orgcountry'] ?? '') ?></small>
           </td>
           <td><?= h($r['org_type'] ?? '') ?></td>
-          <td><?= h($r['role_title'] ?? '') ?></td>
+          <td><?= h($r['role_title'] ?? '') ?><?php if (!empty($r['roleemail']) && ($seeContact && (can_edit_person($pdo, $id) || is_org_admin($pdo, (int)$r['organisation_id'])))): ?><span class="cell-meta"><?= h($r['roleemail']) ?></span><?php endif; ?></td>
           <td><?= h($r['start_year'] ?? '') ?><?= $r['end_year'] ? '–'.h($r['end_year']) : '' ?></td>
           <td style="font-size:.82rem;color:var(--muted)"><?= h($r['notes'] ?? '') ?></td>
           <td class="actions">
@@ -303,7 +308,7 @@ require 'includes/header.php';
             <?php endif; ?>
           </td>
           <td><?= h($r['project_type'] ?? '') ?></td>
-          <td><?= h($r['role_title'] ?? '') ?></td>
+          <td><?= h($r['role_title'] ?? '') ?><?php if (!empty($r['roleemail']) && ($seeContact && (can_edit_person($pdo, $id) || is_project_admin($pdo, (int)$r['project_id'])))): ?><span class="cell-meta"><?= h($r['roleemail']) ?></span><?php endif; ?></td>
           <td style="font-size:.82rem;color:var(--muted)"><?= h($r['notes'] ?? '') ?></td>
           <td class="actions">
 

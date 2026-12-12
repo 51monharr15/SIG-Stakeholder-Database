@@ -15,6 +15,12 @@ return [
         'linkedin' => ['client_id' => '', 'client_secret' => ''],
     ],
 
+    // Messaging limits
+    'messages' => [
+        'per_user_per_day'    => 3,   // person-to-person messages each signed-in user can send per day
+        'admin_group_per_day' => 3,   // "message everyone in this organisation/project" sends per admin per day
+    ],
+
     // Email sign-in links use the SIG_email_util mail settings (SMTP) on this server.
     'mail' => [
         'mailer_file' => '/home/logicalm/stroke/SIG_email_util/lib/mailer.php',

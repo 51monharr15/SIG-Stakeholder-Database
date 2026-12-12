@@ -1,4 +1,4 @@
-<?php // stakeholders/invite.php — a personal invite link: remember it, then sign in
+<?php // stakeholders/invite.php — a claim link: remember it, then sign in
 require 'config.php';
 session_start();
 require 'includes/helpers.php';
@@ -9,10 +9,10 @@ $stmt = $pdo->prepare('SELECT i.person_id, p.full_name FROM user_invites i JOIN 
 $stmt->execute([hash('sha256', $token)]);
 $inv = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$inv) {
-    set_flash('danger', 'That invite link has expired or been used. Ask for a new one.');
+    set_flash('danger', 'That claim link has expired or been used. Press Claim on the entry again for a new one.');
     redirect('login.php');
 }
 $_SESSION['invite_token'] = $token;
 $_SESSION['login_next']   = '/stakeholders/person_detail.php?id=' . (int)$inv['person_id'];
-set_flash('info', 'Welcome, ' . $inv['full_name'] . '. Sign in any way you like; this links your sign-in to your entry.');
+set_flash('info', 'Welcome, ' . $inv['full_name'] . '. Sign in any way you like, and the entry becomes yours.');
 redirect('login.php');

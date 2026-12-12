@@ -59,32 +59,12 @@ switch ($action) {
         set_flash('success', $action === 'grant_super' ? 'Superadmin added.' : 'Superadmin removed.');
         break;
 
-    case 'create_invite':
-        $linked = $pdo->prepare('SELECT 1 FROM person_organisation_roles r JOIN user_org_admins a ON a.organisation_id = r.organisation_id WHERE r.person_id = ? AND a.user_id = ?
-                                 UNION SELECT 1 FROM person_project_roles r JOIN user_project_admins a ON a.project_id = r.project_id WHERE r.person_id = ? AND a.user_id = ?');
-        $linked->execute([$pid, $me['user_id'], $pid, $me['user_id']]);
-        if (!can_edit_person($pdo, $pid) && !$linked->fetchColumn()) $deny('You can only invite people you created or who are linked to something you admin.');
-        if (person_is_claimed($pdo, $pid)) $deny('This person already has a sign-in.');
-        $token = random_token();
-        $pdo->prepare('INSERT INTO user_invites (token_hash, person_id, created_by, expires_at) VALUES (?,?,?, NOW() + INTERVAL 30 DAY)')
-            ->execute([hash('sha256', $token), $pid, $me['user_id']]);
-        $_SESSION['new_invite'] = ['person_id' => $pid, 'link' => auth_url('invite.php?t=' . $token)];
-        $log('create_invite', 'person', $pid, []);
-        if (!empty($_POST['send_email'])) {
-            $stmt = $pdo->prepare('SELECT full_name, email FROM persons WHERE person_id = ?');
-            $stmt->execute([$pid]);
-            $p = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($p && filter_var($p['email'], FILTER_VALIDATE_EMAIL)) {
-                $text = "Hello " . $p['full_name'] . ",\n\n" . user_label($me) . " has invited you to look after your own entry in the Stroke Ecosystem stakeholder database.\n\n"
-                      . "Open this link and sign in any way you like (email, ORCID, Google or LinkedIn where available):\n\n" . $_SESSION['new_invite']['link'] . "\n\nThe link lasts 30 days and works once.\n";
-                $ok = send_email($p['email'], 'Your invitation to the stakeholder database', $text);
-                set_flash($ok ? 'success' : 'warning', $ok ? 'Invite emailed to ' . $p['email'] . '.' : 'The invite email couldn\'t be sent. Copy the link below instead.');
-            } else {
-                set_flash('warning', 'This person has no email address on their entry. Copy the link below and send it yourself.');
-            }
-        } else {
-            set_flash('success', 'Invite link created. Copy it below.');
-        }
+    case 'set_accept_messages':
+        if (!$me['person_id']) $deny('You need an entry first.');
+        $on = !empty($_POST['accept_messages']) ? 1 : 0;
+        $pdo->prepare('UPDATE persons SET accept_messages = ? WHERE person_id = ?')->execute([$on, $me['person_id']]);
+        $log('set_accept_messages', 'person', (int)$me['person_id'], ['accept_messages' => $on]);
+        set_flash('success', $on ? 'Other users can now message you.' : 'Messages from other users are now off.');
         break;
 
     case 'create_my_entry':
@@ -94,6 +74,7 @@ switch ($action) {
         $pdo->prepare('INSERT INTO persons (full_name, created_by_user_id) VALUES (?, ?)')->execute([$name, $me['user_id']]);
         $newPid = (int)$pdo->lastInsertId();
         $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$newPid, $me['user_id']]);
+        record_claim($pdo, $newPid, (int)$me['user_id'], 'created own entry', sender_email($pdo, $me));
         $log('create_my_entry', 'person', $newPid, ['full_name' => $name]);
         set_flash('success', 'Your entry is created. Add your details below.');
         redirect('person_form.php?id=' . $newPid);

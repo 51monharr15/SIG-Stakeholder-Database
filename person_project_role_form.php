@@ -17,13 +17,14 @@ $role = [
     'person_id'              => $person_id,
     'project_id'             => $project_id,
     'role_title'             => '',
+    'email'                  => '',
     'notes'                  => '',
 ];
 
 // Load existing record if editing
 if ($id) {
     $stmt = $pdo->prepare('
-        SELECT person_project_role_id, person_id, project_id, role_title, notes
+        SELECT person_project_role_id, person_id, project_id, role_title, notes, email
         FROM person_project_roles
         WHERE person_project_role_id = ?
     ');
@@ -60,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role['person_id']  = isset($_POST['person_id']) ? (int)$_POST['person_id'] : 0;
     $role['project_id'] = isset($_POST['project_id']) ? (int)$_POST['project_id'] : 0;
     $role['role_title'] = trim($_POST['role_title'] ?? '');
+    $role['email']      = trim($_POST['email'] ?? '');
+    if ($role['email'] !== '' && !filter_var($role['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'That role email address doesn\'t look right.';
     $role['notes']      = trim($_POST['notes'] ?? '');
 
     if (!$role['person_id']) {
@@ -73,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($editing) {
             $stmt = $pdo->prepare('
                 UPDATE person_project_roles
-                SET person_id = ?, project_id = ?, role_title = ?, notes = ?
+                SET person_id = ?, project_id = ?, role_title = ?, notes = ?, email = ?
                 WHERE person_project_role_id = ?
             ');
             $stmt->execute([
@@ -81,19 +84,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $role['project_id'],
                 $role['role_title'] !== '' ? $role['role_title'] : null,
                 $role['notes']      !== '' ? $role['notes']      : null,
+                $role['email']      !== '' ? $role['email']      : null,
                 $id,
             ]);
             set_flash('success', 'Project role updated.');
         } else {
             $stmt = $pdo->prepare('
-                INSERT INTO person_project_roles (person_id, project_id, role_title, notes)
-                VALUES (?,?,?,?)
+                INSERT INTO person_project_roles (person_id, project_id, role_title, notes, email)
+                VALUES (?,?,?,?,?)
             ');
             $stmt->execute([
                 $role['person_id'],
                 $role['project_id'],
                 $role['role_title'] !== '' ? $role['role_title'] : null,
                 $role['notes']      !== '' ? $role['notes']      : null,
+                $role['email']      !== '' ? $role['email']      : null,
             ]);
             $id = (int)$pdo->lastInsertId();
             set_flash('success', 'Project role added.');
@@ -181,6 +186,12 @@ require 'includes/header.php';
       <input type="text" id="role_title" name="role_title"
              class="form-control"
              value="<?= h($role['role_title'] ?? '') ?>">
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email for this role</label>
+      <input type="email" id="email" name="email" class="form-control input-email" value="<?= h($role['email'] ?? '') ?>" placeholder="Optional, for example a work address">
+      <div class="field-hint">Only if it differs from their main email. Seen only by them and this project's admins. <a href="help.php#contact-details" target="_blank">Who sees emails</a></div>
     </div>
 
     <div class="form-group">

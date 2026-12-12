@@ -14,6 +14,7 @@ $role = [
     'person_id'       => $personId,
     'organisation_id' => $orgId,
     'role_title'      => '',
+    'email'           => '',
     'start_year'      => '',
     'end_year'        => '',
     'notes'           => '',
@@ -54,6 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role['person_id']       = (int)($_POST['person_id']       ?? 0);
     $role['organisation_id'] = (int)($_POST['organisation_id'] ?? 0);
     $role['role_title']      = trim($_POST['role_title']       ?? '');
+    $role['email']           = trim($_POST['email']            ?? '');
+    if ($role['email'] !== '' && !filter_var($role['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'That role email address doesn\'t look right.';
     $role['start_year']      = trim($_POST['start_year']       ?? '');
     $role['end_year']        = trim($_POST['end_year']         ?? '');
     $role['notes']           = trim($_POST['notes']            ?? '');
@@ -79,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($editing) {
             $stmt = $pdo->prepare(
                 'UPDATE person_organisation_roles
-                 SET person_id = ?, organisation_id = ?, role_title = ?, start_year = ?, end_year = ?, notes = ?
+                 SET person_id = ?, organisation_id = ?, role_title = ?, start_year = ?, end_year = ?, notes = ?, email = ?
                  WHERE person_org_role_id = ?'
             );
             $stmt->execute([
@@ -89,14 +92,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $startYear,
                 $endYear,
                 $role['notes']      !== '' ? $role['notes']      : null,
+                $role['email']      !== '' ? $role['email']      : null,
                 $id,
             ]);
 
             set_flash('success', 'Role updated.');
         } else {
             $stmt = $pdo->prepare(
-                'INSERT INTO person_organisation_roles (person_id, organisation_id, role_title, start_year, end_year, notes)
-                 VALUES (?, ?, ?, ?, ?, ?)'
+                'INSERT INTO person_organisation_roles (person_id, organisation_id, role_title, start_year, end_year, notes, email)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
                 $role['person_id'],
@@ -105,6 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $startYear,
                 $endYear,
                 $role['notes']      !== '' ? $role['notes']      : null,
+                $role['email']      !== '' ? $role['email']      : null,
             ]);
 
             $id = (int)$pdo->lastInsertId();
@@ -239,6 +244,12 @@ require 'includes/header.php';
                            class="form-control">
                 </div>
             </div>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email for this role</label>
+            <input type="email" name="email" id="email" class="form-control input-email" value="<?= h($role['email'] ?? '') ?>" placeholder="Optional, for example a work address">
+            <div class="field-hint">Only if it differs from their main email. Seen only by them and this organisation's admins. <a href="help.php#contact-details" target="_blank">Who sees emails</a></div>
         </div>
 
         <div class="form-group">

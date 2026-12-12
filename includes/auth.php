@@ -20,6 +20,7 @@ function auth_config(): array {
             'providers' => [],
             'mail'      => [],
         ];
+        $cfg['messages'] = ($cfg['messages'] ?? []) + ['per_user_per_day' => 3, 'admin_group_per_day' => 3];
     }
     return $cfg;
 }
@@ -438,11 +439,19 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
 
     // A personal invite claims a specific person record
     $invitePerson = 0;
+    $claimMethod  = null;
+    $claimEmail   = $verifiedEmail;
     if (!empty($_SESSION['invite_token'])) {
-        $stmt = $pdo->prepare('SELECT invite_id, person_id FROM user_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
+        $stmt = $pdo->prepare('SELECT invite_id, person_id, sent_to, typed_email FROM user_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
         $stmt->execute([hash('sha256', $_SESSION['invite_token'])]);
         if ($inv = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $invitePerson = (int)$inv['person_id'];
+            $claimMethod  = $inv['typed_email'] ? 'claim link to typed email' : 'claim link to recorded email';
+            if ($inv['sent_to']) $claimEmail = $inv['sent_to'];
+            // A claim link sent to a typed-in address fills a blank email on the entry
+            if ($inv['typed_email'] && $inv['sent_to']) {
+                $pdo->prepare('UPDATE persons SET email = ? WHERE person_id = ? AND (email IS NULL OR email = \'\')')->execute([$inv['sent_to'], $invitePerson]);
+            }
             $pdo->prepare('UPDATE user_invites SET used_at = NOW() WHERE invite_id = ?')->execute([$inv['invite_id']]);
         }
         unset($_SESSION['invite_token']);
@@ -454,12 +463,13 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
         $stmt = $pdo->prepare('SELECT person_id FROM persons WHERE orcid = ?');
         $stmt->execute([$orcid]);
         $matchPerson = (int)$stmt->fetchColumn();
+        if ($matchPerson) { $claimMethod = 'ORCID'; $claimEmail = $orcid; }
     }
     if (!$matchPerson && $verifiedEmail) {
         $stmt = $pdo->prepare('SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?');
         $stmt->execute([$verifiedEmail]);
         $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        if (count($rows) === 1) $matchPerson = (int)$rows[0];
+        if (count($rows) === 1) { $matchPerson = (int)$rows[0]; $claimMethod = 'sign-in email matched'; }
     }
 
     if (!$uid && $matchPerson) {
@@ -479,6 +489,8 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
         $stmt->execute([$uid]);
         if (!$stmt->fetchColumn() && !person_is_claimed($pdo, $matchPerson)) {
             $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$matchPerson, $uid]);
+            record_claim($pdo, $matchPerson, $uid, $claimMethod ?: 'sign-in', $claimEmail);
+            $_SESSION['first_claim'] = 1;
         }
     }
 
@@ -494,6 +506,10 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
 }
 
 function after_login_redirect(): void {
+    if (!empty($_SESSION['first_claim'])) {
+        unset($_SESSION['first_claim']);
+        set_flash('info', 'This entry is now yours to keep up to date. Other users can send you messages through the database: they never see your email address unless you reply, and you see theirs. You can turn messages off on your account page, but you\'d lose that way of being contacted.');
+    }
     $next = $_SESSION['login_next'] ?? '';
     unset($_SESSION['login_next']);
     // Only ever return to a page on this site
@@ -510,7 +526,9 @@ function after_login_redirect(): void {
 
 /* ---------- Email ---------- */
 
-function send_email(string $to, string $subject, string $text): bool {
+function send_email(string $to, string $subject, string $text, ?string $replyTo = null, ?string $replyName = null): bool {
+    $subject   = trim(preg_replace('/[\r\n]+/', ' ', $subject));
+    $replyName = $replyName ? trim(preg_replace('/[\r\n"<>]+/', ' ', $replyName)) : null;
     $m = auth_config()['mail'];
     $mailer = $m['mailer_file'] ?? '';
     $cfgFile = $m['config_file'] ?? '';
@@ -520,13 +538,17 @@ function send_email(string $to, string $subject, string $text): bool {
         if (is_array($cfg) && function_exists('sig_send_mail')) {
             if (!empty($m['from_name']))  $cfg['mail']['from_name']  = $m['from_name'];
             if (!empty($m['from_email'])) $cfg['mail']['from_email'] = $m['from_email'];
+            $cfg['mail']['reply_to']      = $replyTo ?: '';
+            $cfg['mail']['reply_to_name'] = $replyName ?: '';
             $r = sig_send_mail($cfg, $to, $subject, $text);
             if (!$r['ok']) error_log('send_email: ' . $r['error']);
             return $r['ok'];
         }
     }
     $from = $m['from_email'] ?? 'noreply@logicalmodel.net';
-    return @mail($to, $subject, $text, 'From: ' . $from . "\r\nContent-Type: text/plain; charset=UTF-8");
+    $hdr = 'From: ' . $from . "\r\nContent-Type: text/plain; charset=UTF-8";
+    if ($replyTo && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $hdr .= "\r\nReply-To: " . $replyTo;
+    return @mail($to, $subject, $text, $hdr);
 }
 
 /* ---------- Admin panels shown on organisation and project pages ---------- */
@@ -588,31 +610,120 @@ function render_admin_line(PDO $pdo, string $kind, int $id): string {
     return $out . '</p>';
 }
 
-/** One line for a person's profile block: sign-in status, with invite actions where allowed. */
+/** One line for a person's profile block: sign-in status, and the Claim button. */
 function render_person_signin_line(PDO $pdo, int $personId, ?string $email): string {
     $me = current_user();
-    $out = '<p class="inline-field"><strong>Sign-in</strong>' . help_link('invites') . ': ';
+    $out = '<p class="inline-field"><strong>Sign-in</strong>' . help_link('claiming') . ': ';
     if ($me && (int)$me['person_id'] === $personId) return $out . 'this is you; you can edit this entry</p>';
     if (person_is_claimed($pdo, $personId))         return $out . 'looks after their own entry</p>';
-    $out .= 'never signed in';
-    if (!empty($_SESSION['new_invite']) && (int)$_SESSION['new_invite']['person_id'] === $personId) {
-        $link = $_SESSION['new_invite']['link'];
-        unset($_SESSION['new_invite']);
-        return $out . ' · invite link (30 days, works once): <input class="form-control invite-link" readonly onclick="this.select()" value="' . h($link) . '"></p>';
-    }
-    $hasEmail = $email && filter_var($email, FILTER_VALIDATE_EMAIL);
-    if (!$me) {
-        return $out . ($hasEmail ? '' : ' · no email address recorded') . ' · <a href="login.php?next=' . h(urlencode($_SERVER['REQUEST_URI'] ?? '')) . '">sign in</a> to invite them</p>';
-    }
-    $out .= ' <form method="POST" action="admin_action.php" class="inline-form">' . csrf_field()
-          . '<input type="hidden" name="action" value="create_invite">'
-          . '<input type="hidden" name="person_id" value="' . $personId . '">'
-          . '<input type="hidden" name="back" value="' . h($_SERVER['REQUEST_URI'] ?? '') . '">';
-    if ($hasEmail) {
-        $out .= '<button class="btn btn-sm btn-secondary" name="send_email" value="1">Email invite to ' . h(mask_email($email)) . '</button>'
-              . ' <button class="link-button">or get a link to send yourself</button>';
+    $out .= 'nobody has claimed this entry yet <form method="POST" action="claim_request.php" class="inline-form">' . csrf_field()
+          . '<input type="hidden" name="person_id" value="' . $personId . '">';
+    if ($email && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $out .= '<button class="btn btn-sm btn-secondary">Email claim link to ' . h(mask_email($email)) . '</button>';
     } else {
-        $out .= '· no email address recorded · <button class="link-button">get an invite link to send yourself</button>';
+        $out .= '<input type="email" name="email" required class="form-control input-inline" placeholder="Email to send the claim link to">'
+              . ' <button class="btn btn-sm btn-secondary">Claim this entry</button>';
     }
     return $out . '</form></p>';
+}
+
+/* ---------- Claims ---------- */
+
+function record_claim(PDO $pdo, int $personId, int $userId, string $method, ?string $email): void {
+    $pdo->prepare('INSERT INTO person_claims (person_id, user_id, method, email) VALUES (?,?,?,?)')
+        ->execute([$personId, $userId, $method, $email]);
+}
+
+/** Who may see a person's contact details: the person, a superadmin, the record's creator before it's claimed,
+ *  and admins of any organisation or project the person is linked to. */
+function can_see_person_contact(PDO $pdo, int $personId): bool {
+    $u = current_user();
+    if (!$u) return false;
+    if (can_edit_person($pdo, $personId)) return true;
+    $stmt = $pdo->prepare('SELECT 1 FROM person_organisation_roles r JOIN user_org_admins a ON a.organisation_id = r.organisation_id WHERE r.person_id = ? AND a.user_id = ?
+                           UNION SELECT 1 FROM person_project_roles r JOIN user_project_admins a ON a.project_id = r.project_id WHERE r.person_id = ? AND a.user_id = ?');
+    $stmt->execute([$personId, $u['user_id'], $personId, $u['user_id']]);
+    return (bool)$stmt->fetchColumn();
+}
+
+/* ---------- Messaging ---------- */
+
+/** The email a signed-in user's messages reply to: their entry's email, else their most recent sign-in email. */
+function sender_email(PDO $pdo, array $u): ?string {
+    if (!empty($u['person_id'])) {
+        $stmt = $pdo->prepare('SELECT email FROM persons WHERE person_id = ?');
+        $stmt->execute([(int)$u['person_id']]);
+        $e = trim((string)$stmt->fetchColumn());
+        if (filter_var($e, FILTER_VALIDATE_EMAIL)) return $e;
+    }
+    $stmt = $pdo->prepare('SELECT email FROM user_logins WHERE user_id = ? AND email IS NOT NULL ORDER BY last_used_at DESC LIMIT 1');
+    $stmt->execute([(int)$u['user_id']]);
+    $e = trim((string)$stmt->fetchColumn());
+    return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : null;
+}
+
+/** A person's addresses a sender can choose between: main, and any role addresses. Each: [key, label, email]. */
+function person_message_addresses(PDO $pdo, int $personId): array {
+    $out = [];
+    $stmt = $pdo->prepare('SELECT email FROM persons WHERE person_id = ?');
+    $stmt->execute([$personId]);
+    $main = trim((string)$stmt->fetchColumn());
+    if (filter_var($main, FILTER_VALIDATE_EMAIL)) $out['main:0'] = ['main', 0, 'Main address', $main];
+    $stmt = $pdo->prepare('SELECT o.organisation_id, o.name, r.email FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id WHERE r.person_id = ? AND r.email IS NOT NULL AND r.email <> \'\'');
+    $stmt->execute([$personId]);
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (filter_var($r['email'], FILTER_VALIDATE_EMAIL)) $out['organisation:' . $r['organisation_id']] = ['organisation', (int)$r['organisation_id'], 'Via ' . $r['name'], $r['email']];
+    }
+    $stmt = $pdo->prepare('SELECT p.project_id, p.name, r.email FROM person_project_roles r JOIN projects p ON p.project_id = r.project_id WHERE r.person_id = ? AND r.email IS NOT NULL AND r.email <> \'\'');
+    $stmt->execute([$personId]);
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (filter_var($r['email'], FILTER_VALIDATE_EMAIL)) $out['project:' . $r['project_id']] = ['project', (int)$r['project_id'], 'Via ' . $r['name'], $r['email']];
+    }
+    return $out;
+}
+
+function unsubscribe_link(PDO $pdo, int $personId): string {
+    $stmt = $pdo->prepare('SELECT unsubscribe_token FROM persons WHERE person_id = ?');
+    $stmt->execute([$personId]);
+    $t = (string)$stmt->fetchColumn();
+    if ($t === '') {
+        $t = bin2hex(random_bytes(16));
+        $pdo->prepare('UPDATE persons SET unsubscribe_token = ? WHERE person_id = ?')->execute([$t, $personId]);
+    }
+    return auth_url('unsubscribe.php?p=' . $personId . '&t=' . $t);
+}
+
+function messages_sent_today(PDO $pdo, int $userId, bool $group): int {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM message_log WHERE sender_user_id = ? AND sent_at >= CURDATE() AND group_type IS ' . ($group ? 'NOT ' : '') . 'NULL');
+    $stmt->execute([$userId]);
+    return (int)$stmt->fetchColumn();
+}
+
+/** One line for a person's profile block: can you message them, and the button. */
+function render_person_message_line(PDO $pdo, array $p): string {
+    $pid = (int)$p['person_id'];
+    $me  = current_user();
+    $out = '<p class="inline-field"><strong>Message</strong>' . help_link('messaging') . ': ';
+    if ($me && (int)$me['person_id'] === $pid) {
+        return $out . ($p['accept_messages'] ? 'other users can message you' : 'you\'ve turned messages off') . ' · <a href="account.php#messages">change</a></p>';
+    }
+    if (!$p['accept_messages'])                      return $out . 'doesn\'t accept messages</p>';
+    if (!person_message_addresses($pdo, $pid))       return $out . 'no email address recorded</p>';
+    if (!$me)                                         return $out . '<a href="login.php?next=' . h(urlencode('/stakeholders/message.php?person=' . $pid)) . '">sign in</a> to send a message</p>';
+    return $out . '<a class="btn btn-sm btn-secondary" href="message.php?person=' . $pid . '">Send a message</a></p>';
+}
+
+/** For admins on an organisation or project page: message everyone linked to it. */
+function render_group_message_line(PDO $pdo, string $kind, int $id): string {
+    $isAdmin = $kind === 'organisation' ? is_org_admin($pdo, $id) : is_project_admin($pdo, $id);
+    if (!$isAdmin) return '';
+    $table = $kind === 'organisation' ? 'person_organisation_roles' : 'person_project_roles';
+    $col   = $kind === 'organisation' ? 'organisation_id' : 'project_id';
+    $stmt = $pdo->prepare("SELECT COUNT(DISTINCT r.person_id) FROM $table r JOIN persons p ON p.person_id = r.person_id
+                           WHERE r.$col = ? AND p.accept_messages = 1 AND COALESCE(NULLIF(r.email,''), NULLIF(p.email,'')) IS NOT NULL");
+    $stmt->execute([$id]);
+    $n = (int)$stmt->fetchColumn();
+    $out = '<p class="inline-field"><strong>Message everyone</strong>' . help_link('messaging') . ': ';
+    if ($n === 0) return $out . '<span class="cell-empty">nobody linked here can be messaged</span></p>';
+    return $out . '<a class="btn btn-sm btn-secondary" href="message.php?group=' . $kind . '&id=' . $id . '">Message ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '</a> <span class="cell-meta" style="display:inline">admins only</span></p>';
 }
