@@ -107,7 +107,7 @@ require 'includes/header.php';
   <?= csrf_field() ?>
   <?php if ($groupType): ?>
     <input type="hidden" name="group" value="<?= h($groupType) ?>"><input type="hidden" name="id" value="<?= $groupId ?>">
-    <p class="inline-field"><strong>To</strong>: <?= count($recipients) ?> <?= count($recipients) === 1 ? 'person' : 'people' ?> linked to <?= h($groupName) ?> who accept messages. Each gets their own copy; nobody sees the others' addresses.</p>
+    <p class="inline-field"><strong>To</strong>: <?= count($recipients) ?> <?= count($recipients) === 1 ? 'person' : 'people' ?> linked to <?= h($groupName) ?> who have an email address and accept messages. Each gets their own copy; nobody sees the others' addresses. People without an email address on record aren't included.</p>
   <?php else: ?>
     <input type="hidden" name="person" value="<?= $personId ?>">
     <p class="inline-field"><strong>Send to</strong>:

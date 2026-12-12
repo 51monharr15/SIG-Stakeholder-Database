@@ -145,10 +145,12 @@ function auth_row(PDO $pdo, string $sql, int $id): ?array {
  * Works out, for the page being run, whether the current user may use it.
  * Returns [allowed(bool), reason(string), entity_type, entity_id, table, pk] or null if the page isn't an edit page.
  */
-function auth_check_page(PDO $pdo, string $script): ?array {
-    $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-    $g = function (string $k) { return (int)($_GET[$k] ?? 0); };
-    $p = function (string $k) { return (int)($_POST[$k] ?? 0); };
+function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $POST = null, ?string $method = null): ?array {
+    $GET  = $GET  ?? $_GET;
+    $POST = $POST ?? $_POST;
+    $post = ($method ?? $_SERVER['REQUEST_METHOD']) === 'POST';
+    $g = function (string $k) use ($GET) { return (int)($GET[$k] ?? 0); };
+    $p = function (string $k) use ($POST) { return (int)($POST[$k] ?? 0); };
     $signedIn = current_user() !== null;
 
     switch ($script) {
@@ -228,8 +230,8 @@ function auth_check_page(PDO $pdo, string $script): ?array {
             $row = auth_row($pdo, 'SELECT entity_type, entity_id FROM entity_domains WHERE entity_domain_id = ?', $id);
             $targets = [];
             if ($row) $targets[] = [$row['entity_type'], (int)$row['entity_id']];
-            if ($post && !empty($_POST['entity_type'])) $targets[] = [(string)$_POST['entity_type'], $p('entity_id')];
-            if (!$post && !$row && !empty($_GET['entitytype'])) $targets[] = [(string)$_GET['entitytype'], $g('entityid')];
+            if ($post && !empty($POST['entity_type'])) $targets[] = [(string)$POST['entity_type'], $p('entity_id')];
+            if (!$post && !$row && !empty($GET['entitytype'])) $targets[] = [(string)$GET['entitytype'], $g('entityid')];
             if (!$targets) return [is_superadmin(), 'Only a superadmin can do this.', 'entity_domain', $id, 'entity_domains', 'entity_domain_id'];
             $ok = true;
             foreach ($targets as $t) $ok = $ok && can_edit_entity($pdo, $t[0], $t[1]);
@@ -708,7 +710,7 @@ function render_person_message_line(PDO $pdo, array $p): string {
         return $out . ($p['accept_messages'] ? 'other users can message you' : 'you\'ve turned messages off') . ' · <a href="account.php#messages">change</a></p>';
     }
     if (!$p['accept_messages'])                      return $out . 'doesn\'t accept messages</p>';
-    if (!person_message_addresses($pdo, $pid))       return $out . 'no email address recorded</p>';
+    if (!person_message_addresses($pdo, $pid))       return $out . 'can\'t be messaged: we have no email address for them yet</p>';
     if (!$me)                                         return $out . '<a href="login.php?next=' . h(urlencode('/stakeholders/message.php?person=' . $pid)) . '">sign in</a> to send a message</p>';
     return $out . '<a class="btn btn-sm btn-secondary" href="message.php?person=' . $pid . '">Send a message</a></p>';
 }
@@ -723,7 +725,42 @@ function render_group_message_line(PDO $pdo, string $kind, int $id): string {
                            WHERE r.$col = ? AND p.accept_messages = 1 AND COALESCE(NULLIF(r.email,''), NULLIF(p.email,'')) IS NOT NULL");
     $stmt->execute([$id]);
     $n = (int)$stmt->fetchColumn();
+    $all = $pdo->prepare("SELECT COUNT(DISTINCT person_id) FROM $table WHERE $col = ?");
+    $all->execute([$id]);
+    $missing = (int)$all->fetchColumn() - $n;
+    $note = $missing > 0 ? ' <span class="cell-meta" style="display:inline">' . $missing . ' linked ' . ($missing === 1 ? 'person has' : 'people have') . ' no email address or have turned messages off</span>' : '';
     $out = '<p class="inline-field"><strong>Message everyone</strong>' . help_link('messaging') . ': ';
-    if ($n === 0) return $out . '<span class="cell-empty">nobody linked here can be messaged</span></p>';
-    return $out . '<a class="btn btn-sm btn-secondary" href="message.php?group=' . $kind . '&id=' . $id . '">Message ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '</a> <span class="cell-meta" style="display:inline">admins only</span></p>';
+    if ($n === 0) return $out . '<span class="cell-empty">nobody linked here can be messaged</span>' . $note . '</p>';
+    return $out . '<a class="btn btn-sm btn-secondary" href="message.php?group=' . $kind . '&id=' . $id . '">Message ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '</a>' . $note . '</p>';
+}
+
+
+/* ---------- Hide edit links and buttons the viewer can't use ---------- */
+
+/** Can the current user use this edit page with these parameters? Pages that aren't edit pages are always fine. */
+function auth_can_use(PDO $pdo, string $script, array $get, array $post, string $method): bool {
+    $c = auth_check_page($pdo, $script, $get, $post, $method);
+    return $c === null || $c[0];
+}
+
+/** Output filter: removes links to edit pages, and delete forms, that the viewer would be refused. */
+function auth_filter_output(string $html): string {
+    global $pdo;
+    if (!$pdo instanceof PDO || stripos($html, '<html') === false) return $html;
+    try {
+        $html = preg_replace_callback('#<a\b[^>]*\bhref="(?:/stakeholders/)?([a-z_]+_(?:form|delete)\.php)(?:\?([^"]*))?"[^>]*>.*?</a>#si', function ($m) use ($pdo) {
+            parse_str(html_entity_decode($m[2] ?? '', ENT_QUOTES), $q);
+            return auth_can_use($pdo, $m[1], $q, [], 'GET') ? $m[0] : '';
+        }, $html);
+        $html = preg_replace_callback('#<form\b[^>]*\baction="(?:/stakeholders/)?([a-z_]+_delete\.php)(?:\?[^"]*)?"[^>]*>.*?</form>#si', function ($m) use ($pdo) {
+            $post = [];
+            if (preg_match_all('#<input\b[^>]*\bname="([^"]+)"[^>]*\bvalue="([^"]*)"#i', $m[0], $ins, PREG_SET_ORDER)) {
+                foreach ($ins as $in) $post[$in[1]] = html_entity_decode($in[2], ENT_QUOTES);
+            }
+            return auth_can_use($pdo, $m[1], [], $post, 'POST') ? $m[0] : '';
+        }, $html);
+    } catch (Throwable $e) {
+        error_log('auth_filter_output: ' . $e->getMessage());
+    }
+    return $html;
 }

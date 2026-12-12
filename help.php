@@ -98,6 +98,7 @@ require 'includes/header.php';
 <p>A role can carry its own email, for example a work address for one organisation. That email is shown only to the person and that organisation's or project's admins.</p>
 
 <h2 id="messaging">Messaging other users</h2>
+<p><strong>Messaging only works for people we have an email address for.</strong> Many entries don't have one yet, so they can't be messaged. They become reachable when an email is added to their entry or one of their roles, or when they claim their entry.</p>
 <ul>
   <li><strong>Who can send:</strong> anyone signed in. Use "Send a message" on a person's page.</li>
   <li><strong>Where it goes:</strong> you choose the person's main address or the address on a role you share, by label (for example "Via Project X"). You never see the address.</li>

@@ -567,4 +567,8 @@ function delete_person_photo(int $personId): void {
 require_once __DIR__ . '/auth.php';
 if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {
     auth_guard($pdo);
+    // Viewing pages: hide edit links and delete buttons the viewer can't use
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && auth_enforced()) {
+        ob_start('auth_filter_output');
+    }
 }
