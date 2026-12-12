@@ -40,7 +40,6 @@ require 'includes/header.php';
         <button class="btn btn-primary btn-sm">Create my entry</button>
       </form>
     <?php endif; ?>
-    <?php if (is_superadmin($me)): ?><p><strong>You are a superadmin.</strong> <a href="admins.php">Manage superadmins</a></p><?php endif; ?>
   </div>
 </div>
 
@@ -65,7 +64,8 @@ require 'includes/header.php';
 <div class="card">
   <div class="card-header">You're an admin of</div>
   <div class="card-body">
-    <?php if (!$orgs && !$projs): ?><p class="cell-empty">Nothing yet.</p><?php endif; ?>
+    <?php if (is_superadmin($me)): ?><p><strong>Everything:</strong> you're a superadmin, so you can edit every record. <a href="admins.php">Manage superadmins</a></p><?php endif; ?>
+    <?php if (!$orgs && !$projs && !is_superadmin($me)): ?><p class="cell-empty">Nothing yet.</p><?php endif; ?>
     <?php foreach ($orgs as $o): ?><p>Organisation: <a href="organisation_detail.php?id=<?= (int)$o['organisation_id'] ?>"><?= h($o['name']) ?></a></p><?php endforeach; ?>
     <?php foreach ($projs as $p): ?><p>Project: <a href="project_detail.php?id=<?= (int)$p['project_id'] ?>"><?= h($p['name']) ?></a></p><?php endforeach; ?>
   </div>
