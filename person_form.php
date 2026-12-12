@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Full name is required.';
     }
     if ($person['orcid'] !== '' && !orcid_valid($person['orcid'])) {
-        $errors[] = 'That ORCID iD isn\'t valid. It should look like 0000-0002-1825-0097.';
+        $errors[] = 'That ORCID iD isn\'t valid. It has four groups of four digits, the last of which can end in X.';
     }
     if ($person['orcid'] !== '') {
         $dup = $pdo->prepare('SELECT person_id, full_name FROM persons WHERE orcid = ? AND person_id <> ?');
@@ -204,7 +204,7 @@ require 'includes/header.php';
       <label for="orcid">ORCID iD</label>
       <input type="text" id="orcid" name="orcid"
              value="<?= h($person['orcid'] ?? '') ?>"
-             class="form-control input-orcid" placeholder="0000-0002-1825-0097"
+             class="form-control input-orcid" placeholder="9999-9999-9999-9999"
              autocomplete="off" spellcheck="false">
       <div class="field-hint" id="orcid_hint">Paste the iD or their orcid.org link. Their public ORCID record then shows on their page. <a href="help.php#orcid" target="_blank">About ORCID</a></div>
     </div>
@@ -248,7 +248,7 @@ require 'includes/header.php';
       <label for="town">Town</label>
       <input type="text" id="town" name="town"
              value="<?= h($person['town'] ?? '') ?>"
-             class="form-control" placeholder="Nottingham">
+             class="form-control" placeholder="Town, for example Leeds">
       <div class="field-hint">
         Town only, never a home address. Used to place them on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($person['town']) && $person['latitude'] === null): ?>

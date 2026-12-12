@@ -105,6 +105,7 @@ require 'includes/header.php';
 <div class="card">
   <div class="card-header">Profile</div>
   <div class="card-body">
+    <?= render_admin_line($pdo, 'project', (int)$id) ?>
     <?php if ($p['leadorgid']): ?>
       <p><strong>Lead Organisation:</strong>
         <a href="organisation_detail.php?id=<?= $p['leadorgid'] ?>"><?= h($p['leadorgname']) ?></a>
@@ -321,7 +322,5 @@ require 'includes/header.php';
     <div class="empty">No matching organisations found.</div>
   <?php endif; ?>
 </div>
-
-<?= render_admin_panel($pdo, 'project', (int)$id) ?>
 
 <?php require 'includes/footer.php'; ?>

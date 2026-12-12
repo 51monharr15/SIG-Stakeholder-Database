@@ -385,3 +385,13 @@ footer.site-footer {
 .help-toc ol { columns: 2; margin: .4rem 0 0 1.2rem; }
 .help-link { font-size: .8rem; text-decoration: none; border: 1px solid var(--border); border-radius: 50%; padding: 0 .35rem; margin-left: .3rem; vertical-align: middle; }
 :target { background: #fff8db; transition: background 1s; }
+
+/* ===== Style guide R38–R40 (added 2026-12-12) ===== */
+.inline-field { margin-bottom: .4rem; }
+.inline-form { display: inline; margin: 0; }
+.inline-form select { max-width: 14rem; font-size: .85rem; }
+.link-button { background: none; border: 0; padding: 0 .2rem; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.help-link { display: inline-block; font-size: .72rem; line-height: 1; text-decoration: none; border: 1px solid currentColor; border-radius: 50%; padding: .12rem .3rem; margin: 0 0 0 .25rem; vertical-align: .15em; font-weight: normal; }
+.invite-link { display: inline-block; width: auto; min-width: 20rem; max-width: 100%; }
+/* Placeholders must never look like a filled-in value (style guide R42) */
+::placeholder { color: #9a9a9a; font-style: italic; opacity: 1; }

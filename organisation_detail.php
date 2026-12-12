@@ -127,6 +127,7 @@ require 'includes/header.php';
       <?php else: ?><span class="cell-empty">not set; not on the map</span><?php endif; ?>
       · <a href="map.php?org=<?= (int)$o['organisation_id'] ?>">View on map</a>
     </p>
+    <?= render_admin_line($pdo, 'organisation', (int)$o['organisation_id']) ?>
     <?php if (!empty($o['email']) || !empty($o['phone'])): ?>
     <div class="profile-contact-row">
       <p class="profile-email"><strong>Email:</strong> <?php if (!empty($o['email'])): ?><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a><?php else: ?><span class="cell-empty">—</span><?php endif; ?></p>
@@ -366,7 +367,5 @@ require 'includes/header.php';
     <div class="empty">No potential connections identified via shared domains.</div>
   <?php endif; ?>
 </div>
-
-<?= render_admin_panel($pdo, 'organisation', (int)$o['organisation_id']) ?>
 
 <?php require 'includes/footer.php'; ?>

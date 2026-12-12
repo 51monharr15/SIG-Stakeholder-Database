@@ -53,7 +53,7 @@ require 'includes/header.php';
 </div>
 
 <div class="rel-section">
-  <h2>Recent changes <a class="help-link" href="help.php#change-log">?</a></h2>
+  <h2><span>Recent changes <?= help_link('change-log') ?></span></h2>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th></th></tr></thead>
     <tbody>

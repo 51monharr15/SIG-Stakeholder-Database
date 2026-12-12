@@ -536,8 +536,20 @@ function all_users(PDO $pdo): array {
                         FROM users u LEFT JOIN persons p ON p.person_id = u.person_id ORDER BY label')->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/** $kind is 'organisation' or 'project'. */
-function render_admin_panel(PDO $pdo, string $kind, int $id): string {
+/** Masked email for recognition only: first character, dots, domain. */
+function mask_email(string $email): string {
+    $email = trim($email);
+    $at = strpos($email, '@');
+    if ($at === false || $at < 1) return '•••';
+    return mb_substr($email, 0, 1) . str_repeat('•', max(3, min(6, $at - 1))) . substr($email, $at);
+}
+
+function help_link(string $anchor): string {
+    return '<a class="help-link" href="help.php#' . h($anchor) . '" title="Help">?</a>';
+}
+
+/** One line for an organisation or project's profile block: who its admins are, with add/remove for admins. $kind is 'organisation' or 'project'. */
+function render_admin_line(PDO $pdo, string $kind, int $id): string {
     $isOrg = $kind === 'organisation';
     $table = $isOrg ? 'user_org_admins' : 'user_project_admins';
     $col   = $isOrg ? 'organisation_id' : 'project_id';
@@ -547,72 +559,60 @@ function render_admin_panel(PDO $pdo, string $kind, int $id): string {
     $stmt->execute([$id]);
     $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
     $canManage = $isOrg ? is_org_admin($pdo, $id) : is_project_admin($pdo, $id);
-    $back = $_SERVER['REQUEST_URI'] ?? '';
+    $back = h($_SERVER['REQUEST_URI'] ?? '');
+    $hidden = csrf_field() . '<input type="hidden" name="' . $col . '" value="' . $id . '"><input type="hidden" name="back" value="' . $back . '">';
 
-    $out  = '<div class="rel-section"><h2>Admins <span class="rel-count">' . count($admins) . '</span></h2>';
-    $out .= '<p class="field-hint">Admins can edit this ' . $kind . ' and who is linked to it, and can make others admin. Superadmins can always edit. <a href="help.php#admins">More about admins</a>.</p>';
-    if ($admins) {
-        $out .= '<ul class="admin-list">';
-        foreach ($admins as $a) {
-            $name = $a['person_id'] ? '<a href="person_detail.php?id=' . (int)$a['person_id'] . '">' . h($a['label']) . '</a>' : h($a['label']);
-            $out .= '<li>' . $name;
-            if ($canManage) {
-                $out .= '<form method="POST" action="admin_action.php" style="display:inline">' . csrf_field()
-                      . '<input type="hidden" name="action" value="revoke_' . ($isOrg ? 'org' : 'project') . '_admin">'
-                      . '<input type="hidden" name="' . $col . '" value="' . $id . '">'
-                      . '<input type="hidden" name="user_id" value="' . (int)$a['user_id'] . '">'
-                      . '<input type="hidden" name="back" value="' . h($back) . '">'
-                      . '<button class="btn btn-sm btn-ghost" onclick="return confirm(\'Remove this admin?\')">Remove</button></form>';
-            }
-            $out .= '</li>';
+    $out = '<p class="inline-field"><strong>Admins</strong>' . help_link('admins') . ': ';
+    if (!$admins) $out .= '<span class="cell-empty">none yet (superadmins can always edit)</span>';
+    $names = [];
+    foreach ($admins as $a) {
+        $n = $a['person_id'] ? '<a href="person_detail.php?id=' . (int)$a['person_id'] . '">' . h($a['label']) . '</a>' : h($a['label']);
+        if ($canManage) {
+            $n .= '<form method="POST" action="admin_action.php" class="inline-form">' . $hidden
+                . '<input type="hidden" name="action" value="revoke_' . ($isOrg ? 'org' : 'project') . '_admin">'
+                . '<input type="hidden" name="user_id" value="' . (int)$a['user_id'] . '">'
+                . '<button class="link-button" title="Remove as admin" onclick="return confirm(\'Remove ' . h(addslashes($a['label'])) . ' as admin?\')">×</button></form>';
         }
-        $out .= '</ul>';
-    } else {
-        $out .= '<div class="empty">No admins yet.</div>';
+        $names[] = $n;
     }
+    $out .= implode(', ', $names);
     if ($canManage) {
-        $out .= '<form method="POST" action="admin_action.php" class="search-bar">' . csrf_field()
+        $out .= ' <form method="POST" action="admin_action.php" class="inline-form">' . $hidden
               . '<input type="hidden" name="action" value="grant_' . ($isOrg ? 'org' : 'project') . '_admin">'
-              . '<input type="hidden" name="' . $col . '" value="' . $id . '">'
-              . '<input type="hidden" name="back" value="' . h($back) . '">'
-              . '<select name="user_id" required><option value="">Add an admin…</option>';
+              . '<select name="user_id" required title="Only people who have signed in at least once"><option value="">Add admin…</option>';
         foreach (all_users($pdo) as $u) {
             $out .= '<option value="' . (int)$u['user_id'] . '">' . h($u['label']) . '</option>';
         }
-        $out .= '</select> <button class="btn btn-sm btn-secondary">Add</button></form>'
-              . '<p class="field-hint">Only people who have signed in at least once appear in this list. To bring someone in, use "Invite to sign in" on their page.</p>';
+        $out .= '</select> <button class="btn btn-sm btn-secondary">Add</button></form>';
     }
-    return $out . '</div>';
+    return $out . '</p>';
 }
 
-/** Sign-in status and invite button for a person's page. */
-function render_person_signin_panel(PDO $pdo, int $personId, ?string $email): string {
+/** One line for a person's profile block: sign-in status, with invite actions where allowed. */
+function render_person_signin_line(PDO $pdo, int $personId, ?string $email): string {
     $me = current_user();
-    $claimed = person_is_claimed($pdo, $personId);
-    $out = '<div class="rel-section"><h2>Sign-in <a class="help-link" href="help.php#invites">?</a></h2>';
-    if ($me && (int)$me['person_id'] === $personId) {
-        return $out . '<p>This is your entry. You can edit it.</p></div>';
-    }
-    if ($claimed) {
-        return $out . '<p>This person signs in and looks after their own details.</p></div>';
-    }
-    $out .= '<p>This person hasn\'t signed in yet.';
+    $out = '<p class="inline-field"><strong>Sign-in</strong>' . help_link('invites') . ': ';
+    if ($me && (int)$me['person_id'] === $personId) return $out . 'this is you; you can edit this entry</p>';
+    if (person_is_claimed($pdo, $personId))         return $out . 'looks after their own entry</p>';
+    $out .= 'never signed in';
     if (!empty($_SESSION['new_invite']) && (int)$_SESSION['new_invite']['person_id'] === $personId) {
         $link = $_SESSION['new_invite']['link'];
         unset($_SESSION['new_invite']);
-        $out .= '</p><p>Invite link (lasts 30 days, works once):</p><input class="form-control invite-link" readonly onclick="this.select()" value="' . h($link) . '">';
-        return $out . '</div>';
+        return $out . ' · invite link (30 days, works once): <input class="form-control invite-link" readonly onclick="this.select()" value="' . h($link) . '"></p>';
     }
-    $out .= '</p>';
-    if ($me) {
-        $out .= '<form method="POST" action="admin_action.php">' . csrf_field()
-              . '<input type="hidden" name="action" value="create_invite">'
-              . '<input type="hidden" name="person_id" value="' . $personId . '">'
-              . '<input type="hidden" name="back" value="' . h($_SERVER['REQUEST_URI'] ?? '') . '">';
-        if ($email) {
-            $out .= '<button class="btn btn-sm btn-secondary" name="send_email" value="1">Email them an invite</button> ';
-        }
-        $out .= '<button class="btn btn-sm btn-ghost">Create an invite link to send yourself</button></form>';
+    $hasEmail = $email && filter_var($email, FILTER_VALIDATE_EMAIL);
+    if (!$me) {
+        return $out . ($hasEmail ? '' : ' · no email address recorded') . ' · <a href="login.php?next=' . h(urlencode($_SERVER['REQUEST_URI'] ?? '')) . '">sign in</a> to invite them</p>';
     }
-    return $out . '</div>';
+    $out .= ' <form method="POST" action="admin_action.php" class="inline-form">' . csrf_field()
+          . '<input type="hidden" name="action" value="create_invite">'
+          . '<input type="hidden" name="person_id" value="' . $personId . '">'
+          . '<input type="hidden" name="back" value="' . h($_SERVER['REQUEST_URI'] ?? '') . '">';
+    if ($hasEmail) {
+        $out .= '<button class="btn btn-sm btn-secondary" name="send_email" value="1">Email invite to ' . h(mask_email($email)) . '</button>'
+              . ' <button class="link-button">or get a link to send yourself</button>';
+    } else {
+        $out .= '· no email address recorded · <button class="link-button">get an invite link to send yourself</button>';
+    }
+    return $out . '</form></p>';
 }

@@ -155,6 +155,7 @@ require 'includes/header.php';
           <?php endif; ?>
           · <a href="map.php?person=<?= $id ?>">View on map</a>
         </p>
+        <?= render_person_signin_line($pdo, $id, $p['email'] ?? null) ?>
       </div>
     </div>
     <?php if ($p['country']): ?>
@@ -480,7 +481,5 @@ require 'includes/header.php';
     <div class="empty">No matching organisations found.</div>
   <?php endif; ?>
 </div>
-
-<?= render_person_signin_panel($pdo, $id, $p['email'] ?? null) ?>
 
 <?php require 'includes/footer.php'; ?>
