@@ -10,3 +10,7 @@ Require valid-user
 <Files "config.php">
     Require all denied
 </Files>
+
+<Files "auth_config.php">
+    Require all denied
+</Files>

@@ -22,6 +22,16 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <a href="/stakeholders/funding_schemes.php">Funding</a>
   <a href="/stakeholders/map.php">Map</a>
   <a href="https://stroke.logicalmodel.net/flarum" target="_blank">&#8599; Community</a>
+  <span class="nav-user">
+    <?php $navUser = function_exists('current_user') ? current_user() : null; ?>
+    <?php if ($navUser): ?>
+      <a href="/stakeholders/account.php"><?= htmlspecialchars(user_label($navUser)) ?></a>
+      <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php">Admins</a><?php endif; ?>
+      <a href="/stakeholders/logout.php">Sign out</a>
+    <?php else: ?>
+      <a href="/stakeholders/login.php">Sign in</a>
+    <?php endif; ?>
+  </span>
   <?php if (!empty($breadcrumbs)): ?>
   <div class="breadcrumb-in-nav">
     <a href="/stakeholders/index.php">Home</a>
@@ -37,5 +47,6 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <?php endif; ?>
 </nav>
 <div class="container">
+<?php if (function_exists('auth_test_mode_banner')) echo auth_test_mode_banner(); ?>
 
 

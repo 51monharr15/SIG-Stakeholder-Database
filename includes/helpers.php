@@ -562,3 +562,9 @@ function delete_person_photo(int $personId): void {
         @unlink($old);
     }
 }
+
+/* ===== Sign-in and permissions (added 2026-12-12) ===== */
+require_once __DIR__ . '/auth.php';
+if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {
+    auth_guard($pdo);
+}

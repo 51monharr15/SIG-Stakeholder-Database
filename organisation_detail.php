@@ -367,4 +367,6 @@ require 'includes/header.php';
   <?php endif; ?>
 </div>
 
+<?= render_admin_panel($pdo, 'organisation', (int)$o['organisation_id']) ?>
+
 <?php require 'includes/footer.php'; ?>

@@ -322,4 +322,6 @@ require 'includes/header.php';
   <?php endif; ?>
 </div>
 
+<?= render_admin_panel($pdo, 'project', (int)$id) ?>
+
 <?php require 'includes/footer.php'; ?>

@@ -9,3 +9,4 @@ error_log
 FullDataAndSchema.sql
 data/
 uploads/photos/
+auth_config.php

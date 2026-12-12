@@ -481,4 +481,6 @@ require 'includes/header.php';
   <?php endif; ?>
 </div>
 
+<?= render_person_signin_panel($pdo, $id, $p['email'] ?? null) ?>
+
 <?php require 'includes/footer.php'; ?>

@@ -182,11 +182,11 @@ ALTER TABLE `sources`
 
 
 ALTER TABLE `domains`
-  MODIFY `domain_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `domain_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `entity_domains`
-  MODIFY `entity_domain_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `entity_domain_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `entity_sources`
@@ -194,31 +194,31 @@ ALTER TABLE `entity_sources`
 
 
 ALTER TABLE `frameworks`
-  MODIFY `framework_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `framework_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `funding_schemes`
-  MODIFY `funding_scheme_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `funding_scheme_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `organisations`
-  MODIFY `organisation_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `organisation_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `persons`
-  MODIFY `person_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `person_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `person_organisation_roles`
-  MODIFY `person_org_role_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `person_org_role_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `person_project_roles`
-  MODIFY `person_project_role_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `person_project_role_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `projects`
-  MODIFY `project_id` int(11) NOT NULL AUTO_INCREMENT,;
+  MODIFY `project_id` int(11) NOT NULL AUTO_INCREMENT;
 
 
 ALTER TABLE `entity_domains`

@@ -1,0 +1,73 @@
+<?php // stakeholders/account.php — your sign-ins, your entry, what you're admin of
+require 'config.php';
+session_start();
+require 'includes/helpers.php';
+
+$me = current_user();
+if (!$me) redirect('login.php?next=' . urlencode('/stakeholders/account.php'));
+$uid = (int)$me['user_id'];
+
+$logins = $pdo->prepare('SELECT provider, provider_subject, email, last_used_at FROM user_logins WHERE user_id = ? ORDER BY provider');
+$logins->execute([$uid]);
+$logins = $logins->fetchAll(PDO::FETCH_ASSOC);
+
+$orgs = $pdo->prepare('SELECT o.organisation_id, o.name FROM user_org_admins a JOIN organisations o ON o.organisation_id = a.organisation_id WHERE a.user_id = ? ORDER BY o.name');
+$orgs->execute([$uid]);
+$orgs = $orgs->fetchAll(PDO::FETCH_ASSOC);
+$projs = $pdo->prepare('SELECT p.project_id, p.name FROM user_project_admins a JOIN projects p ON p.project_id = a.project_id WHERE a.user_id = ? ORDER BY p.name');
+$projs->execute([$uid]);
+$projs = $projs->fetchAll(PDO::FETCH_ASSOC);
+
+$labels = ['orcid' => 'ORCID', 'google' => 'Google', 'linkedin' => 'LinkedIn', 'email' => 'Email link'];
+$pageTitle   = 'Your account';
+$breadcrumbs = [['label' => 'Your account']];
+require 'includes/header.php';
+?>
+<div class="page-header"><h1>Your account</h1></div>
+<?php show_flash(); ?>
+
+<div class="card">
+  <div class="card-header">Your entry</div>
+  <div class="card-body">
+    <?php if ($me['person_id']): ?>
+      <p><a href="person_detail.php?id=<?= (int)$me['person_id'] ?>"><?= h($me['full_name']) ?></a> · <a href="person_form.php?id=<?= (int)$me['person_id'] ?>">Edit your details</a></p>
+    <?php else: ?>
+      <p>Your sign-in isn't linked to an entry yet. If someone has added you, ask them for an invite link. Otherwise create your own:</p>
+      <form method="POST" action="admin_action.php" class="search-bar">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="create_my_entry">
+        <input type="text" name="full_name" class="form-control" placeholder="Your full name" value="<?= h($me['display_name'] ?? '') ?>" required>
+        <button class="btn btn-primary btn-sm">Create my entry</button>
+      </form>
+    <?php endif; ?>
+    <?php if (is_superadmin($me)): ?><p><strong>You are a superadmin.</strong> <a href="admins.php">Manage superadmins</a></p><?php endif; ?>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Ways you sign in</div>
+  <div class="card-body">
+    <ul class="admin-list">
+      <?php foreach ($logins as $l): ?>
+        <li><strong><?= h($labels[$l['provider']] ?? $l['provider']) ?></strong>
+          <?= h($l['provider'] === 'orcid' ? $l['provider_subject'] : ($l['email'] ?? '')) ?></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php if (enabled_providers()): ?>
+      <p class="field-hint">Add another way to sign in:</p>
+      <?php foreach (enabled_providers() as $k => $p): if (in_array($k, array_column($logins, 'provider'), true)) continue; ?>
+        <a class="btn btn-sm btn-ghost" href="auth_start.php?provider=<?= h($k) ?>"><?= h($p['label']) ?></a>
+      <?php endforeach; ?>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">You're an admin of</div>
+  <div class="card-body">
+    <?php if (!$orgs && !$projs): ?><p class="cell-empty">Nothing yet.</p><?php endif; ?>
+    <?php foreach ($orgs as $o): ?><p>Organisation: <a href="organisation_detail.php?id=<?= (int)$o['organisation_id'] ?>"><?= h($o['name']) ?></a></p><?php endforeach; ?>
+    <?php foreach ($projs as $p): ?><p>Project: <a href="project_detail.php?id=<?= (int)$p['project_id'] ?>"><?= h($p['name']) ?></a></p><?php endforeach; ?>
+  </div>
+</div>
+<?php require 'includes/footer.php'; ?>
