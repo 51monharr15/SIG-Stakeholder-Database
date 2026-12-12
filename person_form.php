@@ -206,7 +206,7 @@ require 'includes/header.php';
              value="<?= h($person['orcid'] ?? '') ?>"
              class="form-control input-orcid" placeholder="0000-0002-1825-0097"
              autocomplete="off" spellcheck="false">
-      <div class="field-hint" id="orcid_hint">Paste the iD or their orcid.org link. Their public ORCID record then shows on their page.</div>
+      <div class="field-hint" id="orcid_hint">Paste the iD or their orcid.org link. Their public ORCID record then shows on their page. <a href="help.php#orcid" target="_blank">About ORCID</a></div>
     </div>
 
     <div class="form-group">
@@ -220,7 +220,7 @@ require 'includes/header.php';
           </label>
         <?php endforeach; ?>
       </div>
-      <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map.</div>
+      <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map. <a href="help.php#map-categories" target="_blank">About categories</a></div>
     </div>
 
     <div class="form-group">
@@ -250,7 +250,7 @@ require 'includes/header.php';
              value="<?= h($person['town'] ?? '') ?>"
              class="form-control" placeholder="Nottingham">
       <div class="field-hint">
-        Town only, never a home address. Used to place them on the map.
+        Town only, never a home address. Used to place them on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($person['town']) && $person['latitude'] === null): ?>
           <span class="text-warning">Not found on the map yet.</span>
         <?php elseif (empty($person['town'])): ?>
@@ -291,7 +291,7 @@ require 'includes/header.php';
           <?php if (!empty($person['photo_file'])): ?>
             <label class="check-inline"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>
           <?php endif; ?>
-          <div class="field-hint">Only with the person's agreement. JPEG, PNG or WebP, under 5 MB.</div>
+          <div class="field-hint">Only with the person's agreement. JPEG, PNG or WebP, under 5 MB. <a href="help.php#photos" target="_blank">About photos</a></div>
         </div>
       </div>
     </div>

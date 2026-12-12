@@ -288,7 +288,7 @@ function auth_refuse(string $reason): void {
     } else {
         echo '<p>You\'re signed in as ' . h(user_label(current_user())) . '. Ask one of the record\'s admins, or a superadmin, to make the change or to make you an admin.</p>';
     }
-    echo '<p><a href="javascript:history.back()">Go back</a></p>';
+    echo '<p><a href="help.php#permissions">Who can change what</a> · <a href="javascript:history.back()">Go back</a></p>';
     require dirname(__DIR__) . '/includes/footer.php';
     exit;
 }
@@ -297,7 +297,7 @@ function auth_refuse(string $reason): void {
 function auth_test_mode_banner(): string {
     if (auth_enforced()) return '';
     if (!isset($GLOBALS['AUTH_PAGE_ALLOWED']) || $GLOBALS['AUTH_PAGE_ALLOWED']) return '';
-    return '<div class="alert alert-info">Test mode: once sign-in is switched on, this page will be refused. ' . h($GLOBALS['AUTH_PAGE_REASON']) . '</div>';
+    return '<div class="alert alert-info">Test mode: once sign-in is switched on, this page will be refused. ' . h($GLOBALS['AUTH_PAGE_REASON']) . ' <a href="help.php#test-mode">What is test mode?</a></div>';
 }
 
 /* ---------- Change log ---------- */
@@ -557,7 +557,7 @@ function render_admin_panel(PDO $pdo, string $kind, int $id): string {
     $back = $_SERVER['REQUEST_URI'] ?? '';
 
     $out  = '<div class="rel-section"><h2>Admins <span class="rel-count">' . count($admins) . '</span></h2>';
-    $out .= '<p class="field-hint">Admins can edit this ' . $kind . ' and who is linked to it, and can make others admin. Superadmins can always edit.</p>';
+    $out .= '<p class="field-hint">Admins can edit this ' . $kind . ' and who is linked to it, and can make others admin. Superadmins can always edit. <a href="help.php#admins">More about admins</a>.</p>';
     if ($admins) {
         $out .= '<ul class="admin-list">';
         foreach ($admins as $a) {
@@ -596,7 +596,7 @@ function render_admin_panel(PDO $pdo, string $kind, int $id): string {
 function render_person_signin_panel(PDO $pdo, int $personId, ?string $email): string {
     $me = current_user();
     $claimed = person_is_claimed($pdo, $personId);
-    $out = '<div class="rel-section"><h2>Sign-in</h2>';
+    $out = '<div class="rel-section"><h2>Sign-in <a class="help-link" href="help.php#invites">?</a></h2>';
     if ($me && (int)$me['person_id'] === $personId) {
         return $out . '<p>This is your entry. You can edit it.</p></div>';
     }

@@ -23,7 +23,7 @@ $pageTitle   = 'Your account';
 $breadcrumbs = [['label' => 'Your account']];
 require 'includes/header.php';
 ?>
-<div class="page-header"><h1>Your account</h1></div>
+<div class="page-header"><div><h1>Your account</h1><div class="subtitle"><a href="help.php#permissions">What you can change</a> · <a href="help.php#invites">How your entry is linked</a></div></div></div>
 <?php show_flash(); ?>
 
 <div class="card">

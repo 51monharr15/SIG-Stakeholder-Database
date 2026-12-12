@@ -20,6 +20,7 @@ $breadcrumbs = [['label' => 'Admins']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Admins</h1>
+  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a> · <a href="help.php#test-mode">Test mode</a></div>
   <div class="subtitle">Sign-in checks are <?= auth_enforced() ? '<strong>on</strong>' : '<strong>in test mode</strong> (nothing is refused yet; refusals are logged)' ?>.</div></div></div>
 <?php show_flash(); ?>
 
@@ -52,7 +53,7 @@ require 'includes/header.php';
 </div>
 
 <div class="rel-section">
-  <h2>Recent changes</h2>
+  <h2>Recent changes <a class="help-link" href="help.php#change-log">?</a></h2>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th></th></tr></thead>
     <tbody>

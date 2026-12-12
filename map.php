@@ -94,6 +94,7 @@ require 'includes/header.php';
     <div class="subtitle">
       <?= count($peopleOut) ?> people and <?= count($orgsOut) ?> organisations placed.
       <?= $unplacedPeople ?> people and <?= $unplacedOrgs ?> organisations have no town yet.
+      <a href="help.php#map">How the map works</a>
     </div>
   </div>
 </div>

@@ -21,6 +21,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <a href="/stakeholders/domains.php">Domains</a>
   <a href="/stakeholders/funding_schemes.php">Funding</a>
   <a href="/stakeholders/map.php">Map</a>
+  <a href="/stakeholders/help.php">Help</a>
   <a href="https://stroke.logicalmodel.net/flarum" target="_blank">&#8599; Community</a>
   <span class="nav-user">
     <?php $navUser = function_exists('current_user') ? current_user() : null; ?>

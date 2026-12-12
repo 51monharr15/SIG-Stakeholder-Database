@@ -212,7 +212,7 @@ require 'includes/header.php';
           <p><a href="https://orcid.org/<?= h($p['orcid']) ?>" target="_blank" rel="noopener">All <?= count($orcidData['works']) ?> works on orcid.org</a></p>
         <?php endif; ?>
       <?php endif; ?>
-      <p class="orcid-source">Read live from their public ORCID record each time this page opens. Nothing is stored here.</p>
+      <p class="orcid-source">Read live from their public ORCID record each time this page opens. Nothing is stored here. <a href="help.php#orcid">About ORCID</a></p>
     <?php endif; ?>
   </div>
 </div>

@@ -46,7 +46,7 @@ require 'includes/header.php';
 <?php show_flash(); ?>
 <div class="card login-box">
   <div class="card-body">
-    <p>Anyone with the site password can read everything. Sign in to edit your own entry, and anything you're an admin of.</p>
+    <p>Anyone with the site password can read everything. Sign in to edit your own entry, and anything you're an admin of. <a href="help.php#signing-in">How signing in works</a>.</p>
     <?php foreach ($providers as $key => $p): ?>
       <a class="btn btn-ghost" href="auth_start.php?provider=<?= h($key) ?>">Sign in with <?= h($p['label']) ?></a>
     <?php endforeach; ?>

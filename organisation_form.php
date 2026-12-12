@@ -226,7 +226,7 @@ require 'includes/header.php';
       <input type="text" id="town" name="town"
              value="<?= h($organisation['town'] ?? '') ?>"
              class="form-control" placeholder="Edinburgh">
-      <div class="field-hint">Main office town. Used to place it, and its people without their own town, on the map.
+      <div class="field-hint">Main office town. Used to place it, and its people without their own town, on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($organisation['town']) && $organisation['latitude'] === null): ?><span class="text-warning">Not found on the map yet.</span><?php endif; ?>
       </div>
     </div>

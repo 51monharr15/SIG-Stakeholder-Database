@@ -49,7 +49,7 @@ require 'includes/header.php';
 <div class="page-header">
   <div>
     <h1>Stroke Ecosystem — Stakeholder Map</h1>
-    <div class="subtitle">Relationship intelligence for the Stroke Improvement Group</div>
+    <div class="subtitle">Relationship intelligence for the Stroke Improvement Group · <a href="help.php">How this works: who can change what, signing in, structure</a></div>
   </div>
   <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">&#8599; Visit the SIG Community<hr><br></a>
 </div>
