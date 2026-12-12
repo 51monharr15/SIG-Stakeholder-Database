@@ -248,7 +248,7 @@ require 'includes/header.php';
       <label for="town">Town</label>
       <input type="text" id="town" name="town"
              value="<?= h($person['town'] ?? '') ?>"
-             class="form-control" placeholder="Town, for example Leeds">
+             class="form-control" placeholder="Town, for example London">
       <div class="field-hint">
         Town only, never a home address. Used to place them on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($person['town']) && $person['latitude'] === null): ?>
