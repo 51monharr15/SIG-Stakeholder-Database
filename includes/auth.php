@@ -247,13 +247,6 @@ function auth_check_page(PDO $pdo, string $script): ?array {
             $id = $script === 'funding_scheme_delete.php' ? $p('id') : $g('id');
             return [is_superadmin(), 'Only a superadmin can change funding schemes.', 'funding_scheme', $id, 'funding_schemes', 'funding_scheme_id'];
 
-        // Maintenance scripts left by Cursor
-        case 'run_db_deploy.php':
-        case 'fixphpstatmentnamesscripts.php':
-        case 'errorlist.php':
-        case 'ShowTABLES.php':
-        case 'debug.php':
-            return [is_superadmin(), 'Only a superadmin can run maintenance scripts.', null, 0, null, null];
     }
     return null;
 }
