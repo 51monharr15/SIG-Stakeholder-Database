@@ -173,6 +173,15 @@ require 'includes/header.php';
   <li><strong>The data itself is never put in GitHub.</strong> Only the code and the table structure are.</li>
 </ul>
 
+<h3 id="dpia">Our data protection assessment</h3>
+<p><strong>Our approach.</strong> We are not trying to stretch any definition to our advantage. This register is for public good, and data protection rules exist to stop untrustworthy operators, so we aim to be an example of good practice.</p>
+<p><strong>What it covers.</strong> The register lists people, organisations, projects and funding in the stroke world, to help research and peer support. Most people's entries started from public information found online, such as institution staff pages and published papers. Each person's page says how their entry started.</p>
+<p><strong>What we hold.</strong> Name, title, roles, country and town. Email, phone and address only where found or given, and shown only to the people listed in <a href="#contact-details">who sees contact details</a>. ORCID iD, and a photo only with agreement. Nothing about health, ethnicity, politics or religion.</p>
+<p><strong>Lawful basis.</strong> Legitimate interests: we repeat what institutions and publications have already made public, and being listed has no other effect on the person.</p>
+<p><strong>Telling people.</strong> The details did not come from the people themselves, so we say where they came from: on each person's page and here. Where we hold an email address, we are adding a message at onboarding that tells the person they are listed, where the details came from, and how to correct or remove the entry.</p>
+<p><strong>Your control.</strong> You can correct your entry at any time, turn messages off, or ask to be forgotten. Being forgotten is automatic once you confirm through a link emailed to the address on your entry.</p>
+<p><strong>Keeping.</strong> Entries stay until the person asks to be removed. This assessment is reviewed when the register starts holding a new kind of information.</p>
+
 <h2 id="structure">19. How the information is structured</h2>
 <p>Main records, and the link tables that connect them:</p>
 <div class="table-wrap">
