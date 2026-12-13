@@ -119,7 +119,7 @@ require 'includes/header.php';
       </div>
       <?php endforeach; ?>
       <div style="margin-top:.75rem;">
-        <a href="person_form.php" class="btn btn-sm btn-primary">+ Add Person</a>
+        <a href="person_form.php" class="btn btn-sm btn-primary">Add person</a>
       </div>
     </div>
   </div>
@@ -139,7 +139,7 @@ require 'includes/header.php';
       </div>
       <?php endforeach; ?>
       <div style="margin-top:.75rem;">
-        <a href="organisation_form.php" class="btn btn-sm btn-primary">+ Add Organisation</a>
+        <a href="organisation_form.php" class="btn btn-sm btn-primary">Add organisation</a>
       </div>
     </div>
   </div>
@@ -147,16 +147,16 @@ require 'includes/header.php';
   <div class="card">
     <div class="card-header"><hr><h2>Quick Actions</h2></div>
     <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.5rem;">
-      <a href="person_form.php"              class="btn btn-primary btn-sm">+ Person</a>
-      <a href="organisation_form.php"        class="btn btn-primary btn-sm">+ Organisation</a>
-      <a href="project_form.php"             class="btn btn-primary btn-sm">+ Project</a>
-      <a href="framework_form.php"           class="btn btn-primary btn-sm">+ Framework</a>
-      <a href="domain_form.php"              class="btn btn-primary btn-sm">+ Domain</a>
-      <a href="funding_scheme_form.php"      class="btn btn-primary btn-sm">+ Funding Scheme</a>
-      <a href="person_org_role_form.php"     class="btn btn-secondary btn-sm">Add organisation role</a>
-      <a href="person_project_role_form.php" class="btn btn-secondary btn-sm">Add project role</a>
-      <a href="entity_domain_form.php"       class="btn btn-secondary btn-sm">Tag with domain</a>
-      <a href="project_funding_form.php"     class="btn btn-secondary btn-sm">+ Project Funding</a>
+      <a href="person_form.php"              class="btn btn-primary btn-sm">Add person</a>
+      <a href="organisation_form.php"        class="btn btn-primary btn-sm">Add organisation</a>
+      <a href="project_form.php"             class="btn btn-primary btn-sm">Add project</a>
+      <a href="framework_form.php"           class="btn btn-primary btn-sm">Add framework</a>
+      <a href="domain_form.php"              class="btn btn-primary btn-sm">Add domain</a>
+      <a href="funding_scheme_form.php"      class="btn btn-primary btn-sm">Add funding scheme</a>
+      <a href="person_org_role_form.php"     class="btn btn-primary btn-sm">Add organisation role</a>
+      <a href="person_project_role_form.php" class="btn btn-primary btn-sm">Add project role</a>
+      <a href="entity_domain_form.php"       class="btn btn-primary btn-sm">Add domain tag</a>
+      <a href="project_funding_form.php"     class="btn btn-primary btn-sm">Add project funding</a>
     </div>
   </div>
 
