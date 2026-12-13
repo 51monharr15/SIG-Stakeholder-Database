@@ -71,7 +71,7 @@ require 'includes/header.php';
   <?php elseif ($clusters): ?>
     <p>Nothing here can be cleared without a decision from you.</p>
   <?php endif; ?>
-  <div class="table-wrap"><table class="data-table">
+  <div class="table-wrap"><table class="data-table" style="width:auto;max-width:100%">
     <tbody>
     <?php foreach ($clusters as $c): $keep = $c['keep']; $t = $c['trial']; $leftIds = array_map('intval', $t['left']); ?>
       <tr class="group-head"><td colspan="2"><strong><?= h($keep['full_name']) ?></strong>
