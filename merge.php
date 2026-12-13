@@ -10,7 +10,7 @@ $remove = (int)($_REQUEST['remove'] ?? 0);
 $back   = 'duplicates.php';
 
 try { $plan = plan_person_merge($pdo, $keep, $remove); }
-catch (Throwable $e) { set_flash('warning', 'Those two entries are no longer there, so the list has been refreshed.'); redirect($back); }
+catch (Throwable $e) { set_flash('warning', 'One of those entries had already been merged or deleted, so the list has been brought up to date.'); redirect($back); }
 $k = $plan['k']; $r = $plan['r'];
 $error = '';
 

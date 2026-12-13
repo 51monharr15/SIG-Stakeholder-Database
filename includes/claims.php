@@ -137,7 +137,8 @@ function apply_person_merge(PDO $pdo, int $keep, int $remove, array $choices, st
     if ($plan['blocked']) throw new RuntimeException('These entries have different ORCID iDs, so they are different people.');
     $k = $plan['k']; $r = $plan['r'];
     $photoOp = null;
-    $pdo->beginTransaction();
+    $own = !$pdo->inTransaction(); // false when a trial run (or another caller) already holds a transaction
+    if ($own) $pdo->beginTransaction();
     try {
         $set = []; $vals = [];
         $choice = function (string $key, array $f) use ($choices) {
@@ -242,11 +243,12 @@ function apply_person_merge(PDO $pdo, int $keep, int $remove, array $choices, st
         $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, before_json, after_json) VALUES (?,?,?,?,?,?,?)')
             ->execute([current_user_id() ?: null, $page, 'person', $keep, 'merge', json_encode(['kept' => $k, 'removed' => $r], JSON_UNESCAPED_UNICODE), json_encode(person_row($pdo, $keep), JSON_UNESCAPED_UNICODE)]);
         $pdo->prepare('DELETE FROM persons WHERE person_id = ?')->execute([$remove]);
-        $pdo->commit();
+        if ($own) $pdo->commit();
     } catch (Throwable $e) {
-        $pdo->rollBack();
+        if ($own && $pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+    if (!$own) return; // trial run: leave the photo files alone
     // Photo files, only once the database change has gone through
     $dir = photo_dir(); $kf = (string)$k['photo_file']; $rf = (string)$r['photo_file'];
     if ($photoOp === 'take') {
@@ -257,6 +259,112 @@ function apply_person_merge(PDO $pdo, int $keep, int $remove, array $choices, st
     } elseif ($kf !== '' && $rf !== '') {
         @unlink($dir . '/' . basename($rf));
     }
+}
+
+/**
+ * People with more than one entry. Each result is one person: the entry to keep, the other entries that would
+ * contribute to it, and why they look the same. Overlapping reasons (same name, same email...) are joined into one person.
+ */
+function find_person_clusters(PDO $pdo): array {
+    $norm = function (string $s): string {
+        $s = mb_strtolower(trim($s));
+        $t = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+        if ($t !== false && $t !== '') $s = $t;
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', $s));
+    };
+    $people = $pdo->query("SELECT p.person_id, p.full_name, p.orcid, LOWER(TRIM(p.email)) AS email, p.town,
+            (SELECT o.name FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id WHERE r.person_id = p.person_id ORDER BY r.person_org_role_id LIMIT 1) AS org_name,
+            (SELECT COUNT(*) FROM person_organisation_roles r WHERE r.person_id = p.person_id) +
+            (SELECT COUNT(*) FROM person_project_roles r WHERE r.person_id = p.person_id) AS links,
+            (SELECT COUNT(*) FROM users u WHERE u.person_id = p.person_id) AS claimed
+        FROM persons p ORDER BY p.person_id")->fetchAll(PDO::FETCH_ASSOC);
+    $byId = []; foreach ($people as $p) $byId[(int)$p['person_id']] = $p;
+    $parent = []; $find = function ($x) use (&$parent, &$find) { while ($parent[$x] !== $x) { $parent[$x] = $parent[$parent[$x]]; $x = $parent[$x]; } return $x; };
+    foreach ($byId as $id => $_) $parent[$id] = $id;
+    $union = function ($a, $b) use (&$parent, $find) { $ra = $find($a); $rb = $find($b); if ($ra !== $rb) $parent[$rb] = $ra; };
+
+    $keys = [];
+    foreach ($people as $p) {
+        $id = (int)$p['person_id'];
+        $keys['Same name|' . $norm(name_sort_key((string)$p['full_name']))][] = $id;
+        if ($p['orcid']) $keys['Same ORCID iD|' . $p['orcid']][] = $id;
+        if ($p['email']) $keys['Same email|' . $p['email']][] = $id;
+    }
+    $reasons = [];
+    $apply = function (array $keys) use (&$reasons, $union) {
+        foreach ($keys as $k => $ids) {
+            $ids = array_values(array_unique($ids));
+            if (count($ids) < 2) continue;
+            foreach ($ids as $i) $union($ids[0], $i);
+            $reasons[$ids[0]][] = explode('|', $k)[0];
+        }
+    };
+    $apply($keys);
+    // Possibly the same: same family name and first initial, among entries not already matched
+    $matched = [];
+    foreach ($keys as $ids) if (count(array_unique($ids)) > 1) foreach ($ids as $i) $matched[$i] = 1;
+    $loose = [];
+    foreach ($people as $p) {
+        $id = (int)$p['person_id'];
+        if (isset($matched[$id])) continue;
+        $parts = explode(' ', $norm(name_sort_key((string)$p['full_name'])));
+        if (count($parts) < 2) continue;
+        $loose['Possibly the same|' . $parts[0] . ' ' . substr($parts[1], 0, 1)][] = $id;
+    }
+    $apply($loose);
+
+    $clusters = [];
+    foreach ($byId as $id => $p) $clusters[$find($id)][] = $p;
+    $why = [];
+    foreach ($reasons as $root => $list) $why[$find($root)] = array_merge($why[$find($root)] ?? [], $list);
+    $out = [];
+    foreach ($clusters as $root => $rows) {
+        if (count($rows) < 2) continue;
+        // Keep the claimed entry, else the one with most links, else the oldest
+        usort($rows, function ($a, $b) { return [$b['claimed'], $b['links'], (int)$a['person_id']] <=> [$a['claimed'], $a['links'], (int)$b['person_id']]; });
+        // Entries with a different ORCID iD from the one kept are different people: never offered
+        $anchor = '';
+        foreach ($rows as $r) if (!empty($r['orcid'])) { $anchor = $r['orcid']; break; }
+        $rows = array_values(array_filter($rows, function ($r) use ($anchor) { return empty($r['orcid']) || $r['orcid'] === $anchor; }));
+        if (count($rows) < 2) continue;
+        $reason = array_values(array_unique($why[$root] ?? ['Possibly the same']));
+        $out[] = ['keep' => $rows[0], 'others' => array_slice($rows, 1), 'why' => implode(', ', $reason)];
+    }
+    usort($out, function ($a, $b) {
+        return [strpos($a['why'], 'Possibly') === 0, mb_strtolower($a['keep']['full_name'])] <=> [strpos($b['why'], 'Possibly') === 0, mb_strtolower($b['keep']['full_name'])];
+    });
+    return $out;
+}
+
+/**
+ * Merges every entry for one person into the one kept, one at a time, re-checking after each, so an entry that
+ * becomes redundant once another has been merged is simply deleted. Anything that clashes is left alone.
+ * With $dry the whole run is tried and undone, to say what would happen. Returns merged (count) and left (ids).
+ */
+function clear_person_cluster(PDO $pdo, int $keepId, array $otherIds, bool $dry): array {
+    $merged = 0; $pending = array_map('intval', $otherIds);
+    if ($dry) $pdo->beginTransaction();
+    try {
+        for ($pass = 0; $pass < 3 && $pending; $pass++) {
+            $progress = false; $still = [];
+            foreach ($pending as $id) {
+                if (!person_row($pdo, $id) || !person_row($pdo, $keepId)) continue; // already gone
+                $plan = plan_person_merge($pdo, $keepId, $id);
+                if ($plan['status'] === 'blocked') continue;
+                if ($plan['status'] === 'identical' || $plan['status'] === 'auto') {
+                    apply_person_merge($pdo, $keepId, $id, [], 'duplicates.php');
+                    $merged++; $progress = true;
+                } else $still[] = $id;
+            }
+            $pending = $still;
+            if (!$progress) break;
+        }
+    } catch (Throwable $e) {
+        if ($dry && $pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    if ($dry && $pdo->inTransaction()) $pdo->rollBack();
+    return ['merged' => $merged, 'left' => $pending];
 }
 
 /** Merge without asking anything: the kept entry's value wins any clash, and both roles are kept. */
