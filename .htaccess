@@ -1,27 +1,21 @@
-#<Files "config.php">
-# #   Require all denied
-#</Files>
+# stakeholders/.htaccess — the web server no longer asks for the site password; includes/sitepass.php does (switched over 13 Dec 2026).
+# auth_config.php on the server holds the matching site_password setting.
+# To switch back: replace this file with .htaccess.apache-password and remove site_password from auth_config.php.
 
-AuthType Basic
-AuthName "shs"
-AuthUserFile /home/logicalm/stroke/stakeholders/.htpasswd
-Require valid-user
+Options -Indexes
 
-<Files "config.php">
-    Require all denied
-</Files>
-
-<Files "auth_config.php">
-    Require all denied
-</Files>
+# Hand the browser's password to PHP
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # Tell search engines not to list anything
 <IfModule mod_headers.c>
     Header always set X-Robots-Tag "noindex, nofollow"
 </IfModule>
 
-# Pages that must work without the site password: signing in, following a claim link, agreeing to sign up,
-# and the "stop messages" link in emails. They show nothing from the database.
-<FilesMatch "^(login|logout|auth_email|auth_start|auth_callback|invite|unsubscribe|agree|choose_entry|forget)\.php$|^style\.css$">
-    Require all granted
+# Settings, database files, notes and hidden files are never served
+<FilesMatch "^(config|auth_config)\.php$|\.(sql|md|txt|log)$|\.example\.php$|^\.">
+    Require all denied
 </FilesMatch>
+RedirectMatch 404 ^/stakeholders/(db|includes|uploads|\.git)(/|$)
