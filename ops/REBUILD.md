@@ -1,5 +1,15 @@
 # Rebuilding the stakeholder database from nothing
 
+## If you are not technical: ask Claude to do it
+
+Recovery is meant to be done interactively, with Claude carrying out the steps and asking for what it needs.
+
+1. Start a conversation with Claude that can reach GitHub, with the repository `51monharr15/SIG-Stakeholder-Database` attached, and ideally the hosting control panel (cPanel) open in the browser.
+2. Say: "Recover the stakeholder database. Read ops/REBUILD.md in the repository and do it with me."
+3. Claude will read this note, find the latest backup, ask you to sign in to the control panel (or give it details of a new server), and then restore the database, photos and settings, checking each as it goes. Passwords and secrets may be given to Claude in the conversation. They never go into GitHub.
+
+This note is stored in four places: GitHub (`ops/REBUILD.md`), every month's folder of backups on the server, the Obsidian vault note `c_Rebuild the stakeholder database.md`, and the server's backup folder itself (`REBUILD.md`).
+
 No secrets in this note. Everything it points to is either in this repository or in the backup folder.
 
 ## What lives where

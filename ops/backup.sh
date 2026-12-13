@@ -29,9 +29,17 @@ say() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 fail() { say "FAILED: $*"; exit 1; }
 
 # --- database ---
-DBUSER=$(php -r 'preg_match("/new PDO\(\s*\\$dsn,\s*[\"\x27]([^\"\x27]+)[\"\x27]\s*,\s*[\"\x27]([^\"\x27]*)[\"\x27]/s", file_get_contents("'"$APP"'/config.php"), $m); echo $m[1] ?? "";')
-DBPASS=$(php -r 'preg_match("/new PDO\(\s*\\$dsn,\s*[\"\x27]([^\"\x27]+)[\"\x27]\s*,\s*[\"\x27]([^\"\x27]*)[\"\x27]/s", file_get_contents("'"$APP"'/config.php"), $m); echo $m[2] ?? "";')
-[ -n "$DBUSER" ] || fail "could not read the database user from config.php"
+PHP=/usr/local/bin/php
+[ -x "$PHP" ] || fail "php not found at $PHP"
+cat > "$TMP/cred.php" <<'PHPEOF'
+<?php
+$c = file_get_contents($argv[1]);
+if (preg_match('/new PDO\(\s*\$dsn,\s*["\x27]([^"\x27]+)["\x27]\s*,\s*(?:\/\/[^\n]*\s*)?["\x27]([^"\x27]*)["\x27]/s', $c, $m)) echo $m[1] . "\n" . $m[2];
+PHPEOF
+CRED=$("$PHP" "$TMP/cred.php" "$APP/config.php")
+DBUSER=$(printf '%s' "$CRED" | sed -n 1p)
+DBPASS=$(printf '%s' "$CRED" | sed -n 2p)
+[[ "$DBUSER" =~ ^[A-Za-z0-9_]+$ ]] || fail "could not read the database user from config.php"
 printf '[client]\nuser=%s\npassword=%s\nhost=localhost\n' "$DBUSER" "$DBPASS" > "$TMP/my.cnf"
 mysqldump --defaults-extra-file="$TMP/my.cnf" --single-transaction --skip-lock-tables --skip-extended-insert \
   --order-by-primary --skip-comments --routines "$DB" > "$TMP/db.sql" 2>"$TMP/dump.err" || fail "mysqldump: $(head -c 300 "$TMP/dump.err")"
@@ -60,6 +68,9 @@ fi
 # --- server-only settings files (tiny, kept whole) ---
 tar -czf "$D/settings-$TODAY.tar.gz" -P \
   "$APP/config.php" "$APP/auth_config.php" "$APP/.htpasswd" "$MAILU/config.php" 2>/dev/null || fail "settings archive"
+
+# --- recovery instructions travel with every month's backups ---
+[ -f "$ROOT/REBUILD.md" ] && cp "$ROOT/REBUILD.md" "$D/REBUILD.md"
 
 # --- keep every file for 12 months; older months keep only their baselines ---
 CUT=$(date -d '12 months ago' +%Y-%m)
