@@ -234,7 +234,7 @@ require 'includes/header.php';
     </div>
     <div style="margin-top:.6rem;">
       <a href="entity_domain_form.php?entitytype=person&entityid=<?= $id ?>"
-         class="btn btn-sm btn-ghost">+ Add domain tag</a>
+         class="btn btn-sm btn-ghost">Add domain tag</a>
     </div>
   <?php else: ?>
     <div class="empty">No domains tagged.
@@ -285,7 +285,7 @@ require 'includes/header.php';
   <?php endif; ?>
   <div style="margin-top:.6rem;">
     <a href="person_org_role_form.php?person_id=<?= (int)$p['person_id'] ?>"
-   class="btn btn-sm btn-ghost">+ Add org role</a>
+   class="btn btn-sm btn-ghost">Add org role</a>
 
   </div>
 </div>

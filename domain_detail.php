@@ -238,7 +238,7 @@ require 'includes/header.php';
 
 <div class="action-bar">
   <a href="entity_domain_form.php?domainid=<?= $id ?>"
-     class="btn btn-ghost">+ Tag an entity to this domain</a>
+     class="btn btn-ghost">Tag an entity to this domain</a>
 </div>
 
 <?php require 'includes/footer.php'; ?>

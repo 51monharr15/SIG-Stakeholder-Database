@@ -147,7 +147,7 @@ require 'includes/header.php';
     </div>
     <div style="margin-top:.6rem;">
       <a href="entity_domain_form.php?entitytype=project&entityid=<?= $id ?>"
-         class="btn btn-sm btn-ghost">+ Add domain tag</a>
+         class="btn btn-sm btn-ghost">Add domain tag</a>
     </div>
   <?php else: ?>
     <div class="empty">No domains tagged.

@@ -126,7 +126,7 @@ require 'includes/header.php';
     <div class="empty">No projects recorded as funded by this scheme.</div>
   <?php endif; ?>
   <div style="margin-top:.6rem;">
-    <a href="project_funding_form.php?schemeid=<?= $id ?>" class="btn btn-sm btn-ghost">+ Add funded project</a>
+    <a href="project_funding_form.php?schemeid=<?= $id ?>" class="btn btn-sm btn-ghost">Add funded project</a>
   </div>
 </div>
 
