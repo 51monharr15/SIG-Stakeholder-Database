@@ -11,7 +11,7 @@ if (!$row) {
     set_flash('danger', 'That sign-in link has expired or been used. Ask for a new one.');
     redirect('login.php');
 }
-$_SESSION['keep_pending'] = (string)($_GET['k'] ?? '0');
+$_SESSION['keep_pending'] = (string)($_GET['k'] ?? '30');
 $pdo->prepare('UPDATE email_login_tokens SET used_at = NOW() WHERE token_id = ?')->execute([$row['token_id']]);
 finish_login($pdo, 'email', $row['email'], $row['email'], null);
 after_login_redirect();

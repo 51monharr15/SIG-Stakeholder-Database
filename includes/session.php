@@ -2,7 +2,7 @@
 //
 // The sign-in cookie only works on this site (path /stakeholders/), is never readable by scripts on the page,
 // is only sent over https, and isn't sent when another site links or posts here (SameSite=Lax).
-// Signed-in sessions end after 30 minutes without activity (5 minutes on a shared computer) and after 8 hours in any case.
+// Signed-in sessions end after the time without use chosen at sign-in (30 minutes unless changed; 5 on a shared computer).
 
 if (!function_exists('sig_session_start')) {
     function sig_session_start(): void {
@@ -24,10 +24,9 @@ if (!function_exists('sig_session_start')) {
 
         $now = time();
         if (!empty($_SESSION['uid']) && empty($_SESSION['remembered'])) {
-            $idle    = !empty($_SESSION['shared']) ? 300 : 1800;
+            $idle    = !empty($_SESSION['shared']) ? 300 : (int)($_SESSION['idle'] ?? 1800);
             $seen    = (int)($_SESSION['seen'] ?? $now);
-            $started = (int)($_SESSION['signed_in_at'] ?? $now);
-            if ($now - $seen > $idle || $now - $started > 28800) {
+            if ($idle > 0 && $now - $seen > $idle) {
                 $_SESSION = ['timed_out' => 1];
                 session_regenerate_id(true);
             } elseif (empty($_SESSION['signed_in_at'])) {

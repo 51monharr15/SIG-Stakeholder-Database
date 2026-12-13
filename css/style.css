@@ -443,3 +443,4 @@ form:has(> .btn-danger:not(.btn-danger-solid)) { margin-left: 1.25rem; }
 .todo-note-form { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
 .todo-note-form input { flex: 1; min-width: 12rem; }
 .todo-contacts { font-size: .85rem; }
+.keep-line { margin: .2rem 0 .8rem; } .keep-mins { width: 5.5rem; display: inline-block; }

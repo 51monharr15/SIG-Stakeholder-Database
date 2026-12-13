@@ -26,8 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $token = random_token();
             $pdo->prepare('INSERT INTO email_login_tokens (token_hash, email, requested_ip, expires_at) VALUES (?,?,?, NOW() + INTERVAL 30 MINUTE)')
                 ->execute([hash('sha256', $token), $email, $ip]);
-            $keep = (string)($_POST['keep'] ?? '0');
-            $link = auth_url('auth_email.php?t=' . $token . (isset(keep_options()[$keep]) && $keep !== '0' ? '&k=' . $keep : ''));
+            $keep = (string)($_POST['keep'] ?? '30');
+            $link = auth_url('auth_email.php?t=' . $token . '&k=' . rawurlencode($keep === 'shared' ? 'shared' : (string)keep_minutes($keep)));
             $text = "Use this link to sign in to the Stroke Ecosystem stakeholder database:\n\n$link\n\n"
                   . "It works once and expires in 30 minutes. If you didn't ask for it, ignore this email.\n";
             if (send_email($email, 'Your sign-in link', $text)) {
@@ -55,14 +55,14 @@ require 'includes/header.php';
     <?php if (feature_setting('agreement') === 'everyone'): ?>
       <p>By signing up, you agree that we may contact you to keep this database aligned to its purpose. <a href="help.php#signing-up">More</a></p>
     <?php endif; ?>
-    <label class="checkbox-line">
-      <select id="keep-box" class="form-control">
-        <?php foreach (keep_options() as $v => $label): ?><option value="<?= h($v) ?>" <?= $v === '0' ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?>
-      </select>
-    </label>
+    <div class="keep-line">
+      <label>Stay signed in for <input type="text" id="keep-mins" value="30" inputmode="numeric" class="form-control input-inline keep-mins" aria-describedby="keep-hint"> minutes without use</label>
+      <label class="checkbox-line"><input type="checkbox" id="keep-shared"> Shared computer (5 minutes)</label>
+      <div class="field-hint" id="keep-hint">0 = until you sign out · 10k ≈ a week · 500k ≈ a year</div>
+    </div>
     <?php if ($providers): ?>
       <form method="GET" action="auth_start.php" class="login-providers">
-        <input type="hidden" name="keep" value="0" class="keep-field">
+        <input type="hidden" name="keep" value="30" class="keep-field">
         <?php foreach ($providers as $key => $p): ?>
           <button class="btn btn-ghost" name="provider" value="<?= h($key) ?>">Sign in with <?= h($p['label']) ?></button>
         <?php endforeach; ?>
@@ -76,7 +76,7 @@ require 'includes/header.php';
       <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
       <form method="POST">
         <?= csrf_field() ?>
-        <input type="hidden" name="keep" value="0" class="keep-field">
+        <input type="hidden" name="keep" value="30" class="keep-field">
         <div class="form-group">
           <label for="email">Email address</label>
           <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="name@uni.edu" value="<?= h($_POST['email'] ?? '') ?>">
@@ -89,10 +89,12 @@ require 'includes/header.php';
 <script>
 (function () {
   if (!navigator.cookieEnabled) document.getElementById('cookie-warning').hidden = false;
-  var box = document.getElementById('keep-box');
-  box.addEventListener('change', function () {
-    document.querySelectorAll('.keep-field').forEach(function (f) { f.value = box.value; });
-  });
+  var mins = document.getElementById('keep-mins'), shared = document.getElementById('keep-shared');
+  function sync() {
+    mins.disabled = shared.checked;
+    document.querySelectorAll('.keep-field').forEach(function (f) { f.value = shared.checked ? 'shared' : (mins.value.trim() || '30'); });
+  }
+  mins.addEventListener('input', sync); shared.addEventListener('change', sync); sync();
 })();
 </script>
 <?php require 'includes/footer.php'; ?>

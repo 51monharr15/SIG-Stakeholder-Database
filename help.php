@@ -64,7 +64,7 @@ require 'includes/header.php';
   <li><strong>ORCID or LinkedIn</strong> (and Google, once it's set up). You prove who you are on their site; this site never sees your password.</li>
 </ul>
 <p>You can add more than one way to sign in from <a href="account.php">your account</a>; they all lead to the same account.</p>
-<p>When you sign in, you choose how long to stay signed in: 5 minutes without use on a shared computer, 30 minutes without use (the usual), or kept signed in for 1 day, 30 days, 1 year, or until you sign out.</p>
+<p>When you sign in, you choose how many minutes without use before you're signed out: 30 unless you change it, 0 for until you sign out, and k for thousands (10k is about a week, 500k about a year). Tick "Shared computer" and it's 5 minutes.</p>
 <?php if ($me): ?><p class="field-hint">You're signed in as <?= h(user_label($me)) ?>. <a href="account.php">Your account</a>.</p><?php endif; ?>
 
 <h2 id="signing-up">4. Signing up</h2>
