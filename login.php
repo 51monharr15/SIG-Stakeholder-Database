@@ -48,7 +48,7 @@ require 'includes/header.php';
   <div class="alert alert-info">You were signed out because the page wasn't used for a while. Sign in again to carry on.</div>
 <?php endif; ?>
 <?php show_flash(); ?>
-<div class="alert alert-warning" id="cookie-warning" hidden>Your browser is blocking cookies for this site, so signing in won't work. Allow cookies for stroke.logicalmodel.net, then reload this page. <a href="help.php#cookies">Why we need one cookie</a>.</div>
+<div class="alert alert-warning" id="cookie-warning" hidden>Your browser is refusing to let us remember that you're signed in, so signing in won't work. Allow cookies for stroke.logicalmodel.net, then reload this page. <a href="help.php#cookies">Why we need this</a>.</div>
 <div class="card login-box">
   <div class="card-body">
     <p>Anyone with the site password can read everything. Sign in to edit your own entry, and anything you're an admin of. <a href="help.php#signing-in">How signing in works</a>.</p>

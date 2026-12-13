@@ -49,7 +49,7 @@ require 'includes/header.php';
 <div class="page-header">
   <div>
     <h1>Stroke Ecosystem — Stakeholder Map</h1>
-    <div class="subtitle">Relationship intelligence for the Stroke Improvement Group · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">How this works</a></div>
+    <div class="subtitle">The Stroke Ecosystem Stakeholder Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them. · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">How this works</a></div>
   </div>
   <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">Visit the SIG Community<hr><br></a>
 </div>

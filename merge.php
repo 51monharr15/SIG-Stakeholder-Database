@@ -1,4 +1,4 @@
-<?php // stakeholders/merge.php — merge duplicate person entries (superadmins)
+<?php // stakeholders/merge.php — merge two entries for the same person (superadmins). Opened from Possible duplicates.
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
@@ -7,78 +7,122 @@ if (!is_superadmin()) { set_flash('danger', 'Only superadmins can merge entries.
 
 $keep   = (int)($_REQUEST['keep'] ?? 0);
 $remove = (int)($_REQUEST['remove'] ?? 0);
-$error  = '';
+$back   = 'duplicates.php';
 
-$load = function (int $id) use ($pdo): ?array {
-    if ($id <= 0) return null;
-    $stmt = $pdo->prepare('SELECT * FROM persons WHERE person_id = ?');
-    $stmt->execute([$id]);
-    return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-};
-$counts = function (int $id) use ($pdo): array {
-    $q = function (string $sql) use ($pdo, $id) { $s = $pdo->prepare($sql); $s->execute([$id]); return (int)$s->fetchColumn(); };
-    return [
-        'organisation roles' => $q('SELECT COUNT(*) FROM person_organisation_roles WHERE person_id = ?'),
-        'project roles'      => $q('SELECT COUNT(*) FROM person_project_roles WHERE person_id = ?'),
-        'domain tags'        => $q("SELECT COUNT(*) FROM entity_domains WHERE entity_type = 'person' AND entity_id = ?"),
-        'sources'            => $q("SELECT COUNT(*) FROM entity_sources WHERE entity_type = 'person' AND entity_id = ?"),
-        'categories'         => $q('SELECT COUNT(*) FROM person_category_links WHERE person_id = ?'),
-        'sign-in'            => $q('SELECT COUNT(*) FROM users WHERE person_id = ?'),
-    ];
-};
+try { $plan = plan_person_merge($pdo, $keep, $remove); }
+catch (Throwable $e) { set_flash('warning', 'Those two entries are no longer there, so the list has been refreshed.'); redirect($back); }
+$k = $plan['k']; $r = $plan['r'];
+$error = '';
 
-$k = $load($keep);
-$r = $load($remove);
-if ($keep && $remove) {
-    if (!$k || !$r)          $error = 'One of those entry numbers doesn\'t exist.';
-    elseif ($keep === $remove) $error = 'Those are the same entry.';
+if ($plan['blocked']) {
+    $error = 'These two have different ORCID iDs, so they are different people. They can\'t be merged.';
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error && $k && $r && !empty($_POST['confirm'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error && !empty($_POST['confirm'])) {
     csrf_check();
-    try {
-        merge_persons($pdo, $keep, $remove, 'merge.php');
-        set_flash('success', "Merged: entry $remove is now part of entry $keep, and has been removed.");
-        redirect('person_detail.php?id=' . $keep);
-    } catch (Throwable $e) {
-        error_log('merge: ' . $e->getMessage());
-        $error = 'The merge didn\'t complete, and nothing was changed. (' . $e->getMessage() . ')';
+    $missing = merge_missing_choices($plan, $_POST);
+    if ($missing) {
+        $error = 'Please choose one answer for each difference.';
+    } else {
+        $name = (string)$k['full_name'];
+        try {
+            apply_person_merge($pdo, $keep, $remove, $_POST, 'merge.php');
+            set_flash('success', 'Merged: ' . $name . ' is now one entry.');
+            redirect($back);
+        } catch (Throwable $e) {
+            error_log('merge: ' . $e->getMessage());
+            $error = 'The merge didn\'t complete, and nothing was changed. (' . $e->getMessage() . ')';
+        }
     }
 }
 
 $pageTitle   = 'Merge entries';
-$breadcrumbs = [['label' => 'Admins', 'url' => 'admins.php'], ['label' => 'Merge entries']];
+$breadcrumbs = [['label' => 'Admins', 'url' => 'admins.php'], ['label' => 'Possible duplicates', 'url' => $back], ['label' => 'Merge entries']];
 require 'includes/header.php';
+
+$keepName   = person_blurb($pdo, $k);
+$removeName = person_blurb($pdo, $r);
+$val = function ($v) { return merge_blank($v) ? '<span class="cell-empty">blank</span>' : h((string)$v); };
+$posted = function (string $name) { return h((string)($_POST[$name] ?? '')); };
+$checked = function (string $name, string $v) { return (($_POST[$name] ?? '') === $v) ? ' checked' : ''; };
 ?>
 <div class="page-header"><div><h1>Merge entries</h1>
-  <div class="subtitle"><?= help_link('merging') ?> For a person entered twice: everything linked to the entry you remove moves to the entry you keep, then the removed entry is deleted.</div></div></div>
+  <div class="subtitle"><?= help_link('merging') ?> Two entries for the same person. The first is kept and the second is deleted. Anything the second holds that the first lacks is added to the first.</div></div></div>
 <?php show_flash(); ?>
 <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
 
-<form method="GET" class="search-bar">
-  <label>Keep entry <input type="number" name="keep" class="form-control input-inline" value="<?= $keep ?: '' ?>" required></label>
-  <label>Remove entry <input type="number" name="remove" class="form-control input-inline" value="<?= $remove ?: '' ?>" required></label>
-  <button class="btn btn-secondary btn-sm">Compare</button>
-</form>
-<p class="field-hint">The entry number is the <code>id=</code> at the end of a person page's address.</p>
+<?php if (!$plan['blocked']): ?>
+<form method="POST">
+<?= csrf_field() ?>
+<input type="hidden" name="keep" value="<?= $keep ?>"><input type="hidden" name="remove" value="<?= $remove ?>"><input type="hidden" name="confirm" value="1">
 
-<?php if ($k && $r && !$error): ?>
+<?php if ($plan['status'] === 'identical'): ?>
+  <div class="alert alert-info">These two entries say the same thing. Nothing needs bringing across, so merging just deletes the second.</div>
+<?php elseif ($plan['status'] === 'auto'): ?>
+  <div class="alert alert-info">Nothing clashes. Everything the second entry holds that the first lacks will be added to the first.</div>
+<?php else: ?>
+  <div class="alert alert-warning">Some things differ. Choose what to keep for each one marked below.</div>
+<?php endif; ?>
+
 <div class="table-wrap"><table class="data-table">
-  <thead><tr><th></th><th>Keep: <a href="person_detail.php?id=<?= $keep ?>"><?= $keep ?></a></th><th>Remove: <a href="person_detail.php?id=<?= $remove ?>"><?= $remove ?></a></th></tr></thead>
+  <thead><tr><th></th><th>Keep: <a href="person_detail.php?id=<?= $keep ?>"><?= h($keepName) ?></a></th><th>Delete: <a href="person_detail.php?id=<?= $remove ?>"><?= h($removeName) ?></a></th><th>What happens</th></tr></thead>
   <tbody>
-  <?php foreach (['full_name' => 'Name', 'preferred_name' => 'Preferred name', 'country' => 'Country', 'town' => 'Town', 'email' => 'Email', 'phone' => 'Phone', 'orcid' => 'ORCID', 'notes' => 'Notes'] as $f => $label): ?>
-    <tr><td><strong><?= $label ?></strong></td><td><?= h((string)($k[$f] ?? '')) ?></td><td><?= h((string)($r[$f] ?? '')) ?></td></tr>
-  <?php endforeach; ?>
-  <?php $ck = $counts($keep); $cr = $counts($remove); foreach ($ck as $label => $n): ?>
-    <tr><td><strong><?= h(ucfirst($label)) ?></strong></td><td><?= $n ?></td><td><?= $cr[$label] ?></td></tr>
+  <?php foreach ($plan['fields'] as $key => $f):
+      if ($f['state'] === 'same' && merge_blank($f['k']) && merge_blank($f['r'])) continue; ?>
+    <tr>
+      <td><strong><?= h($f['label']) ?></strong></td>
+      <?php if ($key === 'photo_file'): ?>
+        <td><?php if (!merge_blank($f['k'])): ?><img src="<?= h(photo_url($f['k'])) ?>" alt="" style="max-height:70px"><?php else: ?><span class="cell-empty">none</span><?php endif; ?></td>
+        <td><?php if (!merge_blank($f['r'])): ?><img src="<?= h(photo_url($f['r'])) ?>" alt="" style="max-height:70px"><?php else: ?><span class="cell-empty">none</span><?php endif; ?></td>
+      <?php else: ?>
+        <td><?= $val($f['k']) ?></td><td><?= $val($f['r']) ?></td>
+      <?php endif; ?>
+      <td>
+      <?php if ($f['state'] === 'clash' || $f['state'] === 'ask'): ?>
+        <?php if ($f['state'] === 'ask'): ?><div class="field-hint">That person has signed in and may have cleared this on purpose.</div><?php endif; ?>
+        <label class="checkbox-line"><input type="radio" name="f_<?= h($key) ?>" value="keep" required<?= $checked('f_' . $key, 'keep') ?>> Use the first</label>
+        <label class="checkbox-line"><input type="radio" name="f_<?= h($key) ?>" value="remove"<?= $checked('f_' . $key, 'remove') ?>> Use the second</label>
+        <?php if ($f['own']): ?>
+          <label class="checkbox-line"><input type="radio" name="f_<?= h($key) ?>" value="own"<?= $checked('f_' . $key, 'own') ?>> Type my own</label>
+          <input type="text" name="own_<?= h($key) ?>" class="form-control" value="<?= isset($_POST['own_' . $key]) ? $posted('own_' . $key) : h(trim((string)$f['k'] . ' / ' . (string)$f['r'], ' /')) ?>">
+        <?php endif; ?>
+      <?php elseif ($f['state'] === 'fill'): ?>Added from the second
+      <?php elseif ($f['state'] === 'join'): ?>Both kept, one after the other
+      <?php else: ?>The same, kept once<?php endif; ?>
+      </td>
+    </tr>
   <?php endforeach; ?>
   </tbody>
 </table></div>
-<p>After merging, entry <?= $keep ?> keeps its own details, takes any details it's missing from entry <?= $remove ?>, adds entry <?= $remove ?>'s notes, and gains all its links. Entry <?= $remove ?> is deleted. The change log keeps a copy of both entries as they were.</p>
-<form method="POST">
-  <?= csrf_field() ?>
-  <input type="hidden" name="keep" value="<?= $keep ?>"><input type="hidden" name="remove" value="<?= $remove ?>"><input type="hidden" name="confirm" value="1">
-  <button class="btn btn-danger btn-danger-solid" onclick="return confirm('Merge entry <?= $remove ?> into <?= $keep ?> and delete <?= $remove ?>?')">Merge <?= $remove ?> into <?= $keep ?></button>
+
+<?php if ($plan['org_roles'] || $plan['proj_roles']): ?>
+<h2>Roles</h2>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>First entry</th><th>Second entry</th><th>What happens</th></tr></thead>
+  <tbody>
+  <?php foreach (['org' => $plan['org_roles'], 'proj' => $plan['proj_roles']] as $kind => $list): foreach ($list as $x): ?>
+    <tr>
+      <td><?= $x['k_text'] !== '' ? h($x['k_text']) : '<span class="cell-empty">none</span>' ?></td>
+      <td><?= h($x['r_text']) ?></td>
+      <td>
+      <?php if ($x['state'] === 'clash'): $n = $kind . '_' . $x['id']; ?>
+        <label class="checkbox-line"><input type="radio" name="<?= h($n) ?>" value="first" required<?= $checked($n, 'first') ?>> Keep the first</label>
+        <label class="checkbox-line"><input type="radio" name="<?= h($n) ?>" value="second"<?= $checked($n, 'second') ?>> Keep the second</label>
+        <label class="checkbox-line"><input type="radio" name="<?= h($n) ?>" value="both"<?= $checked($n, 'both') ?>> Keep both</label>
+      <?php elseif ($x['state'] === 'move'): ?>Added from the second
+      <?php else: ?>The same, kept once<?php endif; ?>
+      </td>
+    </tr>
+  <?php endforeach; endforeach; ?>
+  </tbody>
+</table></div>
+<?php endif; ?>
+
+<p class="field-hint">Categories, topic tags and sources are added together. If the second person has signed in, that sign-in moves to the first. The change log keeps a copy of both entries as they were.</p>
+<p><button class="btn btn-danger btn-danger-solid" onclick="return confirm('Merge these two entries and delete the second?')"><?= $plan['status'] === 'identical' ? 'Delete the second entry' : 'Merge and delete the second entry' ?></button>
+   <a class="btn btn-secondary" href="<?= $back ?>">Back to the list</a></p>
 </form>
+<?php else: ?>
+<p><a class="btn btn-secondary" href="<?= $back ?>">Back to the list</a></p>
 <?php endif; ?>
 <?php require 'includes/footer.php'; ?>

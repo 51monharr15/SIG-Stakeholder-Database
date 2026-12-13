@@ -452,3 +452,7 @@ a[target="_blank"]:not(.orcid-badge):not(.no-arrow)::after { content: " \2197"; 
 table.data-table a.btn-primary, table.data-table a.btn-secondary { color: #fff; }
 table.data-table a.btn-ghost { color: var(--text); }
 .lc-actions { white-space: normal; } .lc-actions .btn { margin: 0 .2rem .25rem 0; }
+
+/* Build 1.0.21 */
+.nowrap { white-space: nowrap; }
+tr.group-head td { background: var(--surface-2, #f4f6f8); padding-top: .6rem; }

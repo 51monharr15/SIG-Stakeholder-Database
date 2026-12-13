@@ -47,7 +47,7 @@ require 'includes/header.php';
 <p><strong>New here?</strong> <a href="start.php">Getting started</a> is the five-minute version.</p>
 
 <h2 id="about">1. What this is</h2>
-<p>A map of the stroke ecosystem around the Stroke Improvement Group (SIG): the <a href="persons.php">people</a>, <a href="organisations.php">organisations</a>, <a href="projects.php">projects</a>, <a href="frameworks.php">frameworks</a>, <a href="funding_schemes.php">funding schemes</a> and <a href="domains.php">domains</a> involved, and how they connect. The <a href="map.php">map</a> shows where people and organisations are.</p>
+<p>The Stroke Ecosystem Stakeholder Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the <a href="organisations.php">organisations</a>, <a href="projects.php">projects</a>, <a href="frameworks.php">frameworks</a> and funders (<a href="funding_schemes.php">funding schemes</a>) in the stroke world, and of the <a href="persons.php">people</a> connected with them, with the <a href="domains.php">topics</a> they cover and how they all connect. The <a href="map.php">map</a> shows where people and organisations are.</p>
 <p>The code is free to reuse under the GNU AGPL (Affero General Public Licence), with one extra condition: copies must keep a visible "Based on the SIG Stakeholder Database" link back to <a href="https://github.com/51monharr15/SIG-Stakeholder-Database">the original</a>. The data is not included and is never put in GitHub.</p>
 
 <p id="names"><strong>Names.</strong> Each person's full name is kept exactly as they write it, with a preferred name if they have one, for example Fred. Lists are in alphabetical order by "sort as", which is filled in automatically and can be corrected on the entry: "Frederike van Wijck" sorts as "Wijck, Frederike van", and "Zhang Wei", family name first, stays "Zhang Wei".</p>
@@ -133,7 +133,7 @@ require 'includes/header.php';
 </ul>
 
 <h2 id="merging">12. Duplicate entries</h2>
-<p>Some people are in the database twice. If your email is on both, claim one and press <strong>Merge into my entry</strong> on the other. Otherwise a superadmin merges them with <a href="merge.php">Merge entries</a>. Either way, everything linked to the removed entry (roles, categories, domain tags, sources, its sign-in) moves to the kept one, its details fill any blanks, notes are joined, and the removed entry is deleted. The change log keeps a copy of both as they were.</p>
+<p>Some people are in the database twice. If your email is on both, claim one and press <strong>Merge into my entry</strong> on the other. Otherwise a superadmin merges them with <a href="merge.php">Merge entries</a>. Either way, it works field by field. Where both entries say the same, one copy is kept. Where one has something and the other is blank, it is copied across, unless the blank entry belongs to someone who has signed in, who may have cleared it on purpose, in which case you are asked. Where they say different things, such as two job titles or one role marked current and the other past, you choose: the first, the second, or in most fields something you type. Notes are joined. Roles, categories, topic tags, sources and any sign-in move to the kept entry. If every field matches, the second entry is simply deleted. Entries with different ORCID iDs are different people and are never offered for merging. The change log keeps a copy of both as they were.</p>
 
 <h2 id="change-log">13. Change log</h2>
 <p>Every saved change is recorded: who made it, when, on which page, and the record as it was before and after. Granting and removing admin rights is recorded too. Superadmins can see recent changes on the <a href="admins.php">Admins page</a>. The before-and-after copies mean any change can be put back.</p>
@@ -156,9 +156,8 @@ require 'includes/header.php';
 <p>A photo can be added on a person's edit page, <strong>only with that person's agreement</strong>. JPEG, PNG or WebP, under 5 MB. It shows on their page and their map pin. Without a photo, their initials are shown. Photos aren't taken from the web.</p>
 
 <h2 id="cookies">17. Remembering you're signed in</h2>
-<p>While you're signed in, we record who you are in a cookie. That is the only cookie this site uses, and it is used for nothing else: no tracking, no advertising, nothing shared with anyone.</p>
-<p>It lasts only while you're signed in: until you sign out, or for the time you chose when you signed in.</p>
-<p>If your browser blocks cookies, you can still read everything, but you can't sign in. The sign-in page tells you if that's happening.</p>
+<p>We only remember that you're signed in for as long as you told us we could, and that is stored in a cookie. It is the only cookie this site uses. We do not use any cookies for tracking, advertising or any other purpose, and the cookie is deleted as soon as you sign out.</p>
+<p>If your browser refuses it, you can still read everything, but you can't sign in. The sign-in page tells you if that's happening.</p>
 
 <p id="removal"><strong>Being removed.</strong> Every entry has a "Remove me from this register" link, and anyone can ask from the <a href="forget.php">removal page</a>. We email a confirmation link to the address you give; once you click it, if that address is on your entry, your entry is forgotten straight away. Otherwise an administrator checks first. A forgotten entry reads "Person forgotten by request": name, contact details, ORCID iD, town, photo, notes and role titles are removed, any sign-in is deleted, and earlier copies in our records are cleared. We keep only a scrambled form of your email address (and ORCID iD), so you aren't added again.</p>
 

@@ -14,6 +14,7 @@ $norm = function (string $s): string {
 };
 
 $people = $pdo->query("SELECT p.person_id, p.full_name, p.orcid, LOWER(TRIM(p.email)) AS email, p.town,
+        (SELECT o.name FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id WHERE r.person_id = p.person_id ORDER BY r.person_org_role_id LIMIT 1) AS org_name,
         (SELECT COUNT(*) FROM person_organisation_roles r WHERE r.person_id = p.person_id) +
         (SELECT COUNT(*) FROM person_project_roles r WHERE r.person_id = p.person_id) AS links,
         (SELECT COUNT(*) FROM users u WHERE u.person_id = p.person_id) AS claimed
@@ -45,9 +46,21 @@ foreach ($groups as $k => $g) {
     if (isset($peopleGroups[$sig])) continue; // same set already listed under another reason
     // Suggest keeping the claimed entry, else the one with most links, else the oldest
     usort($g, function ($a, $b) { return [$b['claimed'], $b['links'], -$a['person_id']] <=> [$a['claimed'], $a['links'], -$b['person_id']]; });
+    // Entries with a different ORCID iD from the one kept are different people: never offered
+    $g = array_values(array_filter($g, function ($p) use ($g) { return empty($p['orcid']) || empty($g[0]['orcid']) || $p['orcid'] === $g[0]['orcid']; }));
+    if (count($g) < 2) continue;
     $peopleGroups[$sig] = ['why' => explode('|', $k)[0], 'rows' => $g];
 }
 uasort($peopleGroups, function ($a, $b) { return [$a['why'] === 'Possibly the same', $a['rows'][0]['full_name']] <=> [$b['why'] === 'Possibly the same', $b['rows'][0]['full_name']]; });
+
+// What would happen to each entry that isn't the one kept
+foreach ($peopleGroups as $sig => $grp) {
+    foreach ($grp['rows'] as $i => $row) {
+        if ($i === 0) continue;
+        try { $peopleGroups[$sig]['rows'][$i]['status'] = plan_person_merge($pdo, (int)$grp['rows'][0]['person_id'], (int)$row['person_id'])['status']; }
+        catch (Throwable $e) { $peopleGroups[$sig]['rows'][$i]['status'] = 'clash'; }
+    }
+}
 
 $orgs = $pdo->query("SELECT o.organisation_id, o.name, o.town,
         (SELECT COUNT(*) FROM person_organisation_roles r WHERE r.organisation_id = o.organisation_id) AS people
@@ -71,27 +84,34 @@ require 'includes/header.php';
   <h2><span>People</span> <span class="rel-count"><?= count($peopleGroups) ?></span></h2>
   <?php if (!$peopleGroups): ?><p class="cell-empty">None found.</p><?php endif; ?>
   <div class="table-wrap"><table class="data-table">
-    <thead><tr><th>Why</th><th>Entries</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($peopleGroups as $grp): $keep = $grp['rows'][0]; ?>
+      <tr class="group-head"><td colspan="3"><strong><?= h($grp['why']) ?></strong></td></tr>
+      <?php foreach ($grp['rows'] as $i => $r): ?>
       <tr>
-        <td><?= h($grp['why']) ?></td>
+        <td><a href="person_detail.php?id=<?= (int)$r['person_id'] ?>"><?= h($r['full_name']) ?></a>
+          <span class="cell-meta"><?= h(implode(' · ', array_filter([(string)$r['org_name'], (string)$r['town']]))) ?>
+            <?= (!empty($r['org_name']) || !empty($r['town'])) ? ' · ' : '' ?><span class="nowrap"><?= (int)$r['links'] ?> link<?= $r['links'] == 1 ? '' : 's' ?></span><?= $r['claimed'] ? ' · claimed' : '' ?></span></td>
+        <td><?php if ($i === 0): ?><strong>Keep</strong>
+            <?php elseif ($r['status'] === 'identical'): ?>Identical: delete, nothing to merge
+            <?php elseif ($r['status'] === 'auto'): ?>Merge and delete
+            <?php else: ?>Differences to decide<?php endif; ?></td>
         <td>
-          <?php foreach ($grp['rows'] as $i => $r): ?>
-            <div><a href="person_detail.php?id=<?= (int)$r['person_id'] ?>"><?= h($r['full_name']) ?></a>
-              <span class="cell-meta" style="display:inline">entry <?= (int)$r['person_id'] ?> · <?= (int)$r['links'] ?> link<?= $r['links'] == 1 ? '' : 's' ?><?= $r['claimed'] ? ' · claimed' : '' ?><?= $r['town'] ? ' · ' . h($r['town']) : '' ?><?= $i === 0 ? ' · keep' : '' ?></span></div>
-          <?php endforeach; ?>
-        </td>
-        <td>
-          <?php foreach (array_slice($grp['rows'], 1) as $r): ?>
-            <div><a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Compare <?= (int)$r['person_id'] ?> with <?= (int)$keep['person_id'] ?></a></div>
-          <?php endforeach; ?>
+          <?php if ($i > 0 && ($r['status'] === 'identical' || $r['status'] === 'auto')): ?>
+            <form method="POST" action="merge.php"><?= csrf_field() ?>
+              <input type="hidden" name="keep" value="<?= (int)$keep['person_id'] ?>"><input type="hidden" name="remove" value="<?= (int)$r['person_id'] ?>"><input type="hidden" name="confirm" value="1">
+              <button class="btn btn-sm btn-danger" onclick="return confirm('<?= $r['status'] === 'identical' ? 'Delete this entry? It says the same as the one kept.' : 'Merge this entry into the one kept, then delete it?' ?>')"><?= $r['status'] === 'identical' ? 'Delete' : 'Merge and delete' ?></button>
+            </form>
+          <?php elseif ($i > 0): ?>
+            <a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a>
+          <?php endif; ?>
         </td>
       </tr>
+      <?php endforeach; ?>
     <?php endforeach; ?>
     </tbody>
   </table></div>
-  <p class="field-hint">"Compare" opens Merge entries with both side by side. Nothing changes until you press Merge there.</p>
+  <p class="field-hint">Entries with different ORCID iDs are never listed together: they are different people. Nothing changes until you press a button.</p>
 </div>
 
 <div class="rel-section">
@@ -103,7 +123,7 @@ require 'includes/header.php';
     <?php foreach ($og as $g): ?>
       <tr><td><?php foreach ($g as $o): ?>
         <div><a href="organisation_detail.php?id=<?= (int)$o['organisation_id'] ?>"><?= h($o['name']) ?></a>
-          <span class="cell-meta" style="display:inline">entry <?= (int)$o['organisation_id'] ?> · <?= (int)$o['people'] ?> people<?= $o['town'] ? ' · ' . h($o['town']) : '' ?></span></div>
+          <span class="cell-meta" style="display:inline"><span class="nowrap"><?= (int)$o['people'] ?> people</span><?= $o['town'] ? ' · ' . h($o['town']) : '' ?></span></div>
       <?php endforeach; ?></td></tr>
     <?php endforeach; ?>
     </tbody>
