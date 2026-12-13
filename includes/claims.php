@@ -101,3 +101,25 @@ function my_emails_on_person(PDO $pdo, int $personId): array {
     $stmt->execute([$personId, $personId, $personId]);
     return array_values(array_intersect($mine, array_filter($stmt->fetchAll(PDO::FETCH_COLUMN))));
 }
+
+/** "Link a person" box for organisation and project admins: the whole list shows at once and narrows as you type. */
+function render_link_person_picker(PDO $pdo, string $kind, int $id): string {
+    if (!feature('link_person')) return '';
+    $isOrg = $kind === 'organisation';
+    if (!($isOrg ? is_org_admin($pdo, $id) : is_project_admin($pdo, $id))) return '';
+    fill_missing_sort_keys($pdo);
+    $people = $pdo->query("SELECT person_id, full_name, town FROM persons ORDER BY COALESCE(NULLIF(sort_as, ''), full_name)")->fetchAll(PDO::FETCH_ASSOC);
+    $form = $isOrg ? 'person_org_role_form.php?organisation_id=' : 'person_project_role_form.php?project_id=';
+    $uid  = 'lp' . $kind . $id;
+    $out  = '<div class="link-picker" id="' . $uid . '"><input type="search" class="form-control" placeholder="Link a person: start typing a name" aria-label="Link a person">'
+          . '<div class="link-picker-list" hidden>';
+    foreach ($people as $p) {
+        $out .= '<a href="' . $form . $id . '&amp;person_id=' . (int)$p['person_id'] . '">' . h($p['full_name'])
+              . ($p['town'] ? '<span class="cell-meta">' . h($p['town']) . '</span>' : '') . '</a>';
+    }
+    $out .= '<a href="person_form.php" class="cell-meta">Not in the list? Add a new person</a></div></div>'
+          . '<script>(function(){var b=document.getElementById(' . json_encode($uid) . '),i=b.querySelector("input"),l=b.querySelector(".link-picker-list");'
+          . 'function f(){var t=i.value.toLowerCase();l.hidden=false;l.querySelectorAll("a").forEach(function(a){if(!a.classList.contains("cell-meta"))a.hidden=t&&a.textContent.toLowerCase().indexOf(t)<0;});}'
+          . 'i.addEventListener("focus",f);i.addEventListener("input",f);document.addEventListener("click",function(e){if(!b.contains(e.target))l.hidden=true;});})();</script>';
+    return $out;
+}

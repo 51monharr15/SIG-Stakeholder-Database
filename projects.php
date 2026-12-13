@@ -21,7 +21,7 @@ require 'includes/header.php';
   <div>
     <h1>Projects</h1>
     <p class="page-intro">Projects are initiatives or research programmes. Each project has a lead organisation and can be linked to people (with roles), funding schemes, domains, and frameworks.</p>
-    <div class="subtitle"><?= count($projects) ?> project<?= count($projects) !== 1 ? 's' : '' ?> · <a href="person_project_roles.php">View project roles</a></div>
+    <div class="subtitle"><?= count($projects) ?> project<?= count($projects) !== 1 ? 's' : '' ?> · <a href="roles.php?kind=project">Project roles</a></div>
   </div>
   <a href="project_form.php" class="btn btn-primary btn-sm">Add project</a>
 </div>

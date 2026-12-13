@@ -57,7 +57,7 @@ function entity_url(string $type, int $id): string {
 }
 
 $pageTitle   = 'Domain tags';
-$breadcrumbs = [['label' => 'Home', 'url' => 'index.php'], ['label' => 'Domain tags', 'url' => 'domain_tags.php']];
+$breadcrumbs = [['label' => 'Domain tags']];
 require 'includes/header.php';
 ?>
 

@@ -61,7 +61,7 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
                        LEFT JOIN projects pj ON m.group_type = "project" AND pj.project_id = m.group_id
                        ORDER BY m.message_id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC);
 ?>
-<p class="inline-field"><strong>Duplicate people</strong><?= help_link('merging') ?>: <a class="btn btn-sm btn-secondary" href="merge.php">Merge entries</a></p>
+<p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="merge.php">Merge entries</a> <a class="btn btn-sm btn-secondary" href="categories.php">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php">To-do list</a></p>
 
 <div class="rel-section">
   <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= count($claims) ?></span></h2>

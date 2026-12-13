@@ -17,6 +17,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <a href="/stakeholders/persons.php">People</a>
   <a href="/stakeholders/organisations.php">Organisations</a>
   <a href="/stakeholders/projects.php">Projects</a>
+  <a href="/stakeholders/roles.php">Roles</a>
   <a href="/stakeholders/frameworks.php">Frameworks</a>
   <a href="/stakeholders/domains.php">Domains</a>
   <a href="/stakeholders/funding_schemes.php">Funding</a>

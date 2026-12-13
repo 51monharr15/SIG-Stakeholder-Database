@@ -23,7 +23,7 @@ require 'includes/header.php';
     <p class="page-intro">Organisations are institutions or groups (e.g. universities, NHS trusts, charities). They can employ or partner with people, run or lead projects, own frameworks, and act as funders for funding schemes.</p>
     <div class="subtitle">
       <?php $count = is_array($orgs) ? count($orgs) : 0; ?>
-      <?= $count ?> organisation<?= $count !== 1 ? 's' : '' ?> · <a href="person_org_roles.php">View organisation roles</a>
+      <?= $count ?> organisation<?= $count !== 1 ? 's' : '' ?> · <a href="roles.php?kind=organisation">Organisation roles</a>
     </div>
   </div>
   <a href="organisation_form.php" class="btn btn-primary btn-sm">Add organisation</a>

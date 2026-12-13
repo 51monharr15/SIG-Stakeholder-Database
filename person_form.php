@@ -10,6 +10,7 @@ $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $person = [
     'full_name'      => '',
     'preferred_name' => '',
+    'sort_as'        => '',
     'country'        => '',
     'email'          => '',
     'phone'          => '',
@@ -44,6 +45,9 @@ if ($id) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $person['full_name']      = trim($_POST['full_name'] ?? '');
     $person['preferred_name'] = trim($_POST['preferred_name'] ?? '');
+    $person['sort_as']        = trim($_POST['sort_as'] ?? '');
+    // A "sort as" that was only the automatic suggestion follows name changes
+    if ($editing && $person['sort_as'] === name_sort_key((string)($row['full_name'] ?? ''))) $person['sort_as'] = '';
 
     $country_select = trim($_POST['country'] ?? '');
     $country_other  = trim($_POST['country_other'] ?? '');
@@ -80,23 +84,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         $warn = null;
+        $townChoices = null;
         [$person['latitude'], $person['longitude']] = resolve_location(
             $person['town'], $person['country'], $oldTown,
-            $editing ? $row['latitude'] : null, $editing ? $row['longitude'] : null, $warn);
+            $editing ? $row['latitude'] : null, $editing ? $row['longitude'] : null, $warn, $_POST['town_pick'] ?? null, $townChoices);
         if ($warn) $warnings[] = $warn;
+        if ($townChoices) $errors[] = 'Several places are called ' . $person['town'] . '. Pick the right one under Town, then save again.';
     }
 
     if (!$errors) {
         if ($editing) {
             $stmt = $pdo->prepare('
                 UPDATE persons
-                SET full_name = ?, preferred_name = ?, country = ?, email = ?, phone = ?, address = ?, notes = ?,
+                SET full_name = ?, preferred_name = ?, sort_as = ?, country = ?, email = ?, phone = ?, address = ?, notes = ?,
                     orcid = ?, town = ?, latitude = ?, longitude = ?
                 WHERE person_id = ?
             ');
             $stmt->execute([
                 $person['full_name'],
                 $person['preferred_name'] !== '' ? $person['preferred_name'] : null,
+                $person['sort_as'] !== '' ? $person['sort_as'] : name_sort_key($person['full_name']),
                 $person['country']        !== '' ? $person['country']        : null,
                 $person['email']          !== '' ? $person['email']          : null,
                 $person['phone']          !== '' ? $person['phone']          : null,
@@ -112,12 +119,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $msg = 'Person updated.';
         } else {
             $stmt = $pdo->prepare('
-                INSERT INTO persons (full_name, preferred_name, country, email, phone, address, notes, orcid, town, latitude, longitude)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                INSERT INTO persons (full_name, preferred_name, sort_as, country, email, phone, address, notes, orcid, town, latitude, longitude)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
             ');
             $stmt->execute([
                 $person['full_name'],
                 $person['preferred_name'] !== '' ? $person['preferred_name'] : null,
+                $person['sort_as'] !== '' ? $person['sort_as'] : name_sort_key($person['full_name']),
                 $person['country']        !== '' ? $person['country']        : null,
                 $person['email']          !== '' ? $person['email']          : null,
                 $person['phone']          !== '' ? $person['phone']          : null,
@@ -193,11 +201,20 @@ require 'includes/header.php';
              class="form-control">
     </div>
 
-    <div class="form-group">
-      <label for="preferred_name">Preferred Name</label>
-      <input type="text" id="preferred_name" name="preferred_name"
-             value="<?= h($person['preferred_name'] ?? '') ?>"
-             class="form-control">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="preferred_name">Preferred name</label>
+        <input type="text" id="preferred_name" name="preferred_name"
+               value="<?= h($person['preferred_name'] ?? '') ?>"
+               class="form-control" placeholder="What they like to be called, for example Fred">
+      </div>
+      <div class="form-group">
+        <label for="sort_as">Sort as <?= help_link('names') ?></label>
+        <input type="text" id="sort_as" name="sort_as"
+               value="<?= h($person['sort_as'] ?? '') ?>"
+               class="form-control" placeholder="<?= h(name_sort_key((string)$person['full_name']) ?: 'For example Wijck, Frederike van') ?>">
+        <div class="field-hint">Only used for alphabetical order. Leave blank to use the suggestion shown.</div>
+      </div>
     </div>
 
     <div class="form-group">
@@ -249,6 +266,7 @@ require 'includes/header.php';
       <input type="text" id="town" name="town"
              value="<?= h($person['town'] ?? '') ?>"
              class="form-control" placeholder="Town, for example London">
+      <?= render_town_choices($townChoices ?? null) ?>
       <div class="field-hint">
         Town only, never a home address. Used to place them on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($person['town']) && $person['latitude'] === null): ?>
@@ -264,7 +282,7 @@ require 'includes/header.php';
         <label for="email">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($person['email'] ?? '') ?>"
-               class="form-control input-email" placeholder="email@example.org">
+               class="form-control input-email" placeholder="name@uni.edu">
       </div>
       <div class="form-group">
         <label for="phone">Phone</label>

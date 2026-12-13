@@ -126,7 +126,7 @@ function get_persons_list(PDO $pdo, string $search = '', string $country = '', s
         $where[]  = 'p.country = ?';
         $params[] = $country;
     }
-    $allowedSort = ['full_name' => 'p.full_name', 'preferred_name' => 'p.preferred_name', 'country' => 'p.country', 'town' => 'p.town', 'orgs' => 'orgs'];
+    $allowedSort = ['full_name' => 'COALESCE(NULLIF(p.sort_as, \'\'), p.full_name)', 'preferred_name' => 'p.preferred_name', 'country' => 'p.country', 'town' => 'p.town', 'orgs' => 'orgs'];
     if (!isset($allowedSort[$sortBy])) {
         $sortBy = 'full_name';
     }
@@ -144,7 +144,7 @@ function get_persons_list(PDO $pdo, string $search = '', string $country = '', s
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
-    $sql .= ' GROUP BY p.person_id, p.full_name, p.preferred_name, p.country, p.town, p.orcid, p.photo_file ORDER BY ' . $sortCol . ' ' . $order;
+    $sql .= ' GROUP BY p.person_id, p.full_name, p.preferred_name, p.sort_as, p.country, p.town, p.orcid, p.photo_file ORDER BY ' . $sortCol . ' ' . $order . ', p.full_name';
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -467,17 +467,61 @@ function geocode_town(string $town, string $country = ''): ?array {
     return [round((float)$r[0]['lat'], 6), round((float)$r[0]['lon'], 6)];
 }
 
-/** Works out a record's map position from its town: keeps the old one if the town hasn't changed. */
-function resolve_location(string $town, string $country, ?string $oldTown, $oldLat, $oldLon, ?string &$warning): array {
+/** Places matching a town name: up to 6, each [label, lat, lon], nearby duplicates dropped. */
+function geocode_candidates(string $town, string $country = ''): array {
+    $town = trim($town);
+    if ($town === '') return [];
+    $vague = ['global', 'world', 'europe', 'international', ''];
+    $q = in_array(strtolower(trim($country)), $vague, true) ? $town : $town . ', ' . $country;
+    $r = http_get_json('https://nominatim.openstreetmap.org/search?format=json&limit=8&featureType=settlement&q=' . rawurlencode($q), ['Accept-Language: en']);
+    if (!$r) $r = http_get_json('https://nominatim.openstreetmap.org/search?format=json&limit=8&q=' . rawurlencode($q), ['Accept-Language: en']);
+    $out = [];
+    foreach ((array)$r as $c) {
+        if (empty($c['lat'])) continue;
+        $lat = round((float)$c['lat'], 6); $lon = round((float)$c['lon'], 6);
+        foreach ($out as $o) if (abs($o[1] - $lat) < 0.2 && abs($o[2] - $lon) < 0.2) continue 2; // same place, another map feature
+        $parts = array_map('trim', explode(',', (string)$c['display_name']));
+        $label = implode(', ', array_values(array_unique(array_filter([$parts[0] ?? '', $parts[count($parts) - 2] ?? '', end($parts)]))));
+        $out[] = [$label, $lat, $lon];
+        if (count($out) >= 6) break;
+    }
+    return $out;
+}
+
+/**
+ * Works out a record's map position from its town: keeps the old one if the town hasn't changed.
+ * $pick: "lat,lon|label" chosen from a list. $choices is filled when several places share the name and the
+ * town picker is switched on: the caller then asks which one, and saves nothing yet.
+ */
+function resolve_location(string &$town, string $country, ?string $oldTown, $oldLat, $oldLon, ?string &$warning, ?string $pick = null, ?array &$choices = null): array {
     $warning = null;
+    $choices = null;
     if ($town === '') return [null, null];
     if ($oldTown !== null && $town === $oldTown && $oldLat !== null && $oldLon !== null) return [$oldLat, $oldLon];
-    $pos = geocode_town($town, $country);
-    if ($pos === null) {
+    if ($pick && preg_match('/^(-?[\d.]+),(-?[\d.]+)\|(.+)$/s', $pick, $m) && mb_stripos(trim($m[3]), trim(explode(',', $town)[0])) === 0) {
+        $town = mb_substr(trim($m[3]), 0, 100);
+        return [round((float)$m[1], 6), round((float)$m[2], 6)];
+    }
+    $cands = geocode_candidates($town, $country);
+    if (!$cands) {
         $warning = 'Couldn\'t find "' . $town . '" on the map. The town is saved; check the spelling or add the county or country.';
         return [null, null];
     }
-    return $pos;
+    if (count($cands) > 1 && feature('town_picker')) {
+        $choices = $cands;
+        return [null, null];
+    }
+    return [$cands[0][1], $cands[0][2]];
+}
+
+/** The list shown when several places share a town's name. */
+function render_town_choices(?array $choices): string {
+    if (!$choices) return '';
+    $out = '<div class="alert alert-warning town-choices"><strong>Several places have that name. Which one?</strong>';
+    foreach ($choices as $i => $c) {
+        $out .= '<label><input type="radio" name="town_pick" value="' . h($c[1] . ',' . $c[2] . '|' . $c[0]) . '"' . ($i === 0 ? ' checked' : '') . '> ' . h($c[0]) . '</label>';
+    }
+    return $out . '<span class="field-hint">Then press Save again.</span></div>';
 }
 
 function get_person_categories(PDO $pdo): array {

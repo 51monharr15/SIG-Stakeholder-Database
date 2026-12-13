@@ -81,10 +81,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $organisation['town'] = trim($_POST['town'] ?? '');
     if (empty($errors)) {
         $warn = null;
+        $townChoices = null;
         [$organisation['latitude'], $organisation['longitude']] = resolve_location(
             $organisation['town'], (string)$organisation['country'], $oldTown,
-            $editing ? $row['latitude'] : null, $editing ? $row['longitude'] : null, $warn);
+            $editing ? $row['latitude'] : null, $editing ? $row['longitude'] : null, $warn, $_POST['town_pick'] ?? null, $townChoices);
         if ($warn) $warnings[] = $warn;
+        if ($townChoices) $errors[] = 'Several places are called ' . $organisation['town'] . '. Pick the right one under Town, then save again.';
     }
 
     if (empty($errors)) {
@@ -226,6 +228,7 @@ require 'includes/header.php';
       <input type="text" id="town" name="town"
              value="<?= h($organisation['town'] ?? '') ?>"
              class="form-control" placeholder="Town, for example London">
+      <?= render_town_choices($townChoices ?? null) ?>
       <div class="field-hint">Main office town. Used to place it, and its people without their own town, on the map. <a href="help.php#map" target="_blank">How the map works</a>.
         <?php if (!empty($organisation['town']) && $organisation['latitude'] === null): ?><span class="text-warning">Not found on the map yet.</span><?php endif; ?>
       </div>
@@ -236,7 +239,7 @@ require 'includes/header.php';
         <label for="email">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($organisation['email'] ?? '') ?>"
-               class="form-control input-email" placeholder="contact@example.org">
+               class="form-control input-email" placeholder="contact@inst.ac.uk">
       </div>
       <div class="form-group">
         <label for="phone">Phone</label>
@@ -256,7 +259,7 @@ require 'includes/header.php';
       <label for="website">Website</label>
       <input type="url" id="website" name="website"
              value="<?= h($organisation['website']) ?>"
-             class="form-control" placeholder="https://example.org">
+             class="form-control" placeholder="https://www.inst.ac.uk">
     </div>
 
     <div class="form-group">

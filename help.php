@@ -22,18 +22,20 @@ require 'includes/header.php';
       <li><a href="#about">What this is</a></li>
       <li><a href="#access">Reading and the site password</a></li>
       <li><a href="#signing-in">Signing in</a></li>
+      <li><a href="#signing-up">Signing up</a></li>
       <li><a href="#claiming">Claiming your entry</a></li>
       <li><a href="#permissions">Who can change what</a></li>
       <li><a href="#admins">Admins of organisations and projects</a></li>
       <li><a href="#superadmins">Superadmins</a></li>
+      <li><a href="#todo">The to-do list</a></li>
       <li><a href="#contact-details">Who sees contact details</a></li>
       <li><a href="#messaging">Messaging other users</a></li>
       <li><a href="#merging">Duplicate entries</a></li>
       <li><a href="#change-log">Change log</a></li>
-      <li><a href="#test-mode">Test mode</a></li>
       <li><a href="#orcid">ORCID</a></li>
       <li><a href="#map">Map, towns and categories</a></li>
       <li><a href="#photos">Photos</a></li>
+      <li><a href="#cookies">Cookies</a></li>
       <li><a href="#privacy">What we hold, and what we don't</a></li>
       <li><a href="#structure">How the information is structured</a></li>
       <li><a href="#setup">Setting up (for superadmins)</a></li>
@@ -45,120 +47,138 @@ require 'includes/header.php';
 
 <h2 id="about">1. What this is</h2>
 <p>A map of the stroke ecosystem around the Stroke Improvement Group (SIG): the <a href="persons.php">people</a>, <a href="organisations.php">organisations</a>, <a href="projects.php">projects</a>, <a href="frameworks.php">frameworks</a>, <a href="funding_schemes.php">funding schemes</a> and <a href="domains.php">domains</a> involved, and how they connect. The <a href="map.php">map</a> shows where people and organisations are.</p>
+<p>The code is free to reuse under the GNU AGPL (Affero General Public Licence), with one extra condition: copies must keep a visible "Based on the SIG Stakeholder Database" link back to <a href="https://github.com/51monharr15/SIG-Stakeholder-Database">the original</a>. The data is not included and is never put in GitHub.</p>
+
+<p id="names"><strong>Names.</strong> Each person's full name is kept exactly as they write it, with a preferred name if they have one, for example Fred. Lists are in alphabetical order by "sort as", which is filled in automatically and can be corrected on the entry: "Frederike van Wijck" sorts as "Wijck, Frederike van", and "Zhang Wei", family name first, stays "Zhang Wei".</p>
 
 <h2 id="access">2. Reading and the site password</h2>
 <p>The whole site sits behind one shared password, asked for by your browser. Anyone with that password can <strong>read everything</strong>. Nothing more is needed to look around.</p>
+<p>The password is there for privacy: the database names stroke survivors and carers, who are private people. Search engines are told not to list any of it.</p>
+<?php if (feature_setting('password_skip') !== 'off'): ?><p>People who have claimed their own entry can skip the password: they just sign in.<?= feature_setting('password_skip') === 'everyone' ? '' : ' (Being tried out by superadmins first.)' ?></p><?php endif; ?>
 
 <h2 id="signing-in">3. Signing in</h2>
 <p>Signing in is only needed to <strong>change</strong> things. You can sign in with:</p>
 <ul>
   <li><strong>An email link.</strong> Type your address on the <a href="login.php">sign-in page</a> and click the link that arrives. It works once and lasts 30 minutes. Nothing to remember.</li>
-  <li><strong>ORCID, Google or LinkedIn</strong>, where these buttons appear. You prove who you are on their site; this site never sees your password.</li>
+  <li><strong>ORCID or LinkedIn</strong> (and Google, once it's set up). You prove who you are on their site; this site never sees your password.</li>
 </ul>
 <p>You can add more than one way to sign in from <a href="account.php">your account</a>; they all lead to the same account.</p>
+<p>You're signed out after 30 minutes without using the site, and after 8 hours in any case. On a shared computer, tick "This is a shared computer" when you sign in, and you're signed out after 5 minutes without use.</p>
 <?php if ($me): ?><p class="field-hint">You're signed in as <?= h(user_label($me)) ?>. <a href="account.php">Your account</a>.</p><?php endif; ?>
 
-<h2 id="claiming"><span id="invites"></span>4. Claiming your entry</h2>
-<p>If you're already in the database, your entry becomes yours to look after in one of these ways:</p>
-<ol>
-  <li><strong>The Claim button on your page.</strong> Find yourself under <a href="persons.php">People</a>. If nobody has claimed your entry, its Sign-in line has a button. If your email is on the entry, the button sends a claim link to it (shown as something like <code>s•••••@gmail.com</code>). If there's no email, it asks where to send the link. Open the link and sign in any way you like. The same button works when someone else presses it for you; the link still goes to the entry's email.</li>
-  <li><strong>ORCID.</strong> Signing in with ORCID claims the entry that has your ORCID iD.</li>
-  <li><strong>Your email.</strong> Signing in with an email that appears on exactly one entry claims it.</li>
-</ol>
-<p>If you're not in the database, sign in and choose <a href="account.php">Create my entry</a>. Once an entry is claimed, nobody else can claim it. Superadmins can see every claim, and how it was made, on the <a href="admins.php">Admins page</a>.</p>
+<h2 id="signing-up">4. Signing up</h2>
+<p>The first time you sign in, you agree that the Stroke Improvement Group may email you about genuine things: your entry, the running of this database, and news connected to its purpose, which is stroke research and peer support. If you don't agree, you're not signed up and you're signed out. That's all: if someone has added you to the database, your entry stays as it is.</p>
+<p>Once signed up, you choose whether other users can <a href="#messaging">message</a> you.</p>
 
-<h2 id="permissions">5. Who can change what</h2>
+<h2 id="claiming"><span id="invites"></span>5. Claiming your entry</h2>
+<p>If you're already in the database, your entry becomes yours to look after in one of these ways:</p>
+<ul>
+  <li><strong>Signing in with ORCID</strong> claims the entry that has your ORCID iD.</li>
+  <li><strong>Signing in with your email</strong> claims the entry that has that address, either as its main email or on one of its roles. If your address is on several entries, you pick which one is you.</li>
+  <li><strong>The Claim button</strong> on an entry's Sign-in line. If the entry has an email, the button sends a claim link to it (shown as something like <code>s•••••@uni.edu</code>). If there's no email, it asks where to send the link. Open the link and sign in any way you like. The same button works when someone else presses it for you; the link still goes to the entry's email.</li>
+  <li><strong>"My email has changed"</strong>, beside the Claim button, if the address on your entry is out of date. You give your current address, an admin checks it, and the claim link goes there. The check stops anyone taking over someone else's entry.</li>
+</ul>
+<p>Once you have your entry, any other entry with your email on it offers <strong>Merge into my entry</strong> (everything on it moves into yours, and it's removed) or <strong>This isn't me</strong> (your address is taken off it). Either way the admins are told on the <a href="#todo">to-do list</a>.</p>
+<p>If an entry is you but someone else has claimed it, press <strong>That's me, I didn't claim this</strong> on it. The admins look into it.</p>
+<p>If you sign in and no entry matches, you're offered a search to find yourself, or <strong>Create my entry</strong>, filled in with your name and ORCID iD if you signed in with ORCID.</p>
+<p>Once an entry is claimed, nobody else can claim it. Superadmins see every claim, and how it was made, on the <a href="admins.php">Admins page</a>.</p>
+
+<h2 id="permissions">6. Who can change what</h2>
 <div class="table-wrap">
 <table class="data-table">
   <thead><tr><th>You are</th><th>You can change</th><th>You can give</th></tr></thead>
   <tbody>
     <tr><td>Anyone with the site password</td><td>Nothing. Read only.</td><td>Nothing</td></tr>
-    <tr><td>Signed in</td><td>Your own details: name, contact details, town, photo, ORCID iD, categories, domain tags. You can also create new people, organisations and projects, and <a href="#messaging">message</a> other users.</td><td>Nothing</td></tr>
-    <tr><td>Creator of a person entry</td><td>That person's details, until the person signs in for the first time. After that, the entry is theirs.</td><td>An invite to that person</td></tr>
-    <tr><td><a href="#admins">Admin</a> of an organisation or project</td><td>That organisation or project, and its links: who is in it, their role title, years and notes, its funding and domain tags.</td><td>Admin of the same organisation or project; invites to people linked to it</td></tr>
-    <tr><td><a href="#superadmins">Superadmin</a></td><td>Everything, including frameworks, funding schemes, the list of domains, and deleting records</td><td>Superadmin, and admin of anything</td></tr>
+    <tr><td>Signed in</td><td>Your own details: name, contact details, town, photo, ORCID iD, categories, domain tags. Your own roles: you can add yourself to a project or organisation, change your role, or remove yourself. You can also create new people, organisations and projects, and <a href="#messaging">message</a> other users.</td><td>Nothing</td></tr>
+    <tr><td>Creator of a person entry</td><td>That person's details, until the person claims the entry. After that, the entry is theirs.</td><td>A claim link to that person</td></tr>
+    <tr><td><a href="#admins">Admin</a> of an organisation or project</td><td>That organisation or project, and its links: who is in it, their role title, years and notes, its funding and domain tags.</td><td>Admin of the same organisation or project</td></tr>
+    <tr><td><a href="#superadmins">Superadmin</a></td><td>Everything, including frameworks, funding schemes, the list of domains and categories, and deleting records</td><td>Superadmin, and admin of anything</td></tr>
   </tbody>
 </table>
 </div>
-<p><strong>Example.</strong> Ann is in Project 1 and Project 2. Project 1's admin can change Ann's role on Project 1. They can't change Ann's own details, or her role on Project 2. Ann can change her own details but not her roles; those belong to each project's admins.</p>
+<p><strong>Example.</strong> Ann is in Project 1 and Project 2. Project 1's admin can change Ann's role on Project 1, but not Ann's own details or her role on Project 2. Ann can change her own details and her own roles. If she adds herself to Project 3, the connection shows straight away, and Project 3's admins get a to-do item to check it.</p>
 
-<h2 id="admins">6. Admins of organisations and projects</h2>
+<h2 id="admins">7. Admins of organisations and projects</h2>
 <ul>
-  <li>Each <a href="organisations.php">organisation</a> and <a href="projects.php">project</a> page has an <strong>Admins</strong> section at the bottom.</li>
-  <li>Any admin can add or remove admins there. Only people who have signed in at least once can be added; to bring someone in, invite them first from their page.</li>
+  <li>Each <a href="organisations.php">organisation</a> and <a href="projects.php">project</a> page has an <strong>Admins</strong> line.</li>
+  <li>Any admin can add or remove admins there. Only people who have signed in at least once can be added.</li>
   <li>Whoever creates an organisation or project becomes its first admin.</li>
-  <li><a href="account.php">Your account</a> lists everything you're admin of.</li>
+  <li>One person can be admin of any number of organisations and projects. <a href="account.php">Your account</a> lists them.</li>
 </ul>
 
-<h2 id="superadmins">7. Superadmins</h2>
+<h2 id="superadmins">8. Superadmins</h2>
 <p>Superadmins can change everything and make other people superadmin, on the <a href="admins.php">Admins page</a>. There can be any number of them. The last one can't be removed, so the system can never be locked.</p>
+<p id="release-switches"><strong>Release switches.</strong> New features arrive switched on for superadmins only. On the Admins page, each can be set to off, superadmins only, superadmins and named people, or everyone, so features can be tried on the real system before everyone gets them.</p>
 
-<h2 id="contact-details">Who sees contact details</h2>
+<h2 id="todo">9. The to-do list</h2>
+<p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
+<p>Items about a project or organisation go to its admins. Everything else goes to superadmins, who see the whole list. Nobody is emailed about them.</p>
+
+<h2 id="contact-details">10. Who sees contact details</h2>
 <p>A person's email, phone and address are shown only to: the person themselves, the record's creator until the person claims it, admins of any organisation or project they're linked to, and superadmins. Everyone else sees that contact details are recorded, but not what they are.</p>
 <p>A role can carry its own email, for example a work address for one organisation. That email is shown only to the person and that organisation's or project's admins.</p>
 
-<h2 id="messaging">Messaging other users</h2>
+<h2 id="messaging">11. Messaging other users</h2>
 <p><strong>Messaging only works for people we have an email address for.</strong> Many entries don't have one yet, so they can't be messaged. They become reachable when an email is added to their entry or one of their roles, or when they claim their entry.</p>
 <ul>
   <li><strong>Who can send:</strong> anyone signed in. Use "Send a message" on a person's page.</li>
   <li><strong>Where it goes:</strong> you choose the person's main address or the address on a role you share, by label (for example "Via Project X"). You never see the address.</li>
   <li><strong>Replies</strong> go straight to you: the message is sent with your email as its reply address. The recipient doesn't reveal their address unless they reply.</li>
   <li><strong>Admins</strong> of an organisation or project can message everyone linked to it, from its page. Each person gets their own copy.</li>
-  <li><strong>Limits:</strong> <?= (int)auth_config()['messages']['per_user_per_day'] ?> messages a day per person, <?= (int)auth_config()['messages']['admin_group_per_day'] ?> group messages a day per admin, and one message a day to the same person. Superadmins set these in <code>auth_config.php</code>.</li>
-  <li><strong>Opting out:</strong> anyone can turn messages off on <a href="account.php#messages">their account</a>, or with the link at the foot of every message, which works without signing in. People who opt out can't be reached through the database.</li>
-  <li><strong>Record:</strong> superadmins see who messaged whom and when. The message text is never stored.</li>
+  <li><strong>Limits:</strong> <?= (int)auth_config()['messages']['per_user_per_day'] ?> messages a day per person, <?= (int)auth_config()['messages']['admin_group_per_day'] ?> group messages a day per admin, and one message a day to the same person.</li>
+  <li><strong>Opting out:</strong> anyone can turn messages from other users off on <a href="account.php#messages">their account</a>, or with the link at the foot of every message, which works without signing in.</li>
+  <li><strong>Record:</strong> superadmins may investigate who messaged whom and when, never the message text, which isn't stored.</li>
 </ul>
 
-<h2 id="merging">Duplicate entries</h2>
-<p>If a person is in the database twice, any copy can be claimed. A superadmin then merges them with <a href="merge.php">Merge entries</a>: choose the entry to keep and the one to remove. Everything linked to the removed entry (roles, categories, domain tags, sources, its sign-in) moves to the kept one, blank details are filled from the removed one, notes are joined, and the removed entry is deleted. The change log keeps a copy of both as they were.</p>
+<h2 id="merging">12. Duplicate entries</h2>
+<p>Some people are in the database twice. If your email is on both, claim one and press <strong>Merge into my entry</strong> on the other. Otherwise a superadmin merges them with <a href="merge.php">Merge entries</a>. Either way, everything linked to the removed entry (roles, categories, domain tags, sources, its sign-in) moves to the kept one, its details fill any blanks, notes are joined, and the removed entry is deleted. The change log keeps a copy of both as they were.</p>
 
-<h2 id="change-log">8. Change log</h2>
+<h2 id="change-log">13. Change log</h2>
 <p>Every saved change is recorded: who made it, when, on which page, and the record as it was before and after. Granting and removing admin rights is recorded too. Superadmins can see recent changes on the <a href="admins.php">Admins page</a>. The before-and-after copies mean any change can be put back.</p>
 
-<h2 id="test-mode">9. Test mode</h2>
-<p>While sign-in is being introduced, the site can run in test mode. Nothing is refused: anyone with the site password can still edit, as before. Pages you wouldn't be allowed to change show a blue banner saying so, and the change log marks those edits as "would be refused". When test mode is switched off, the rules in <a href="#permissions">section 5</a> apply.</p>
-<p>Right now, sign-in checks are <strong><?= auth_enforced() ? 'on' : 'in test mode' ?></strong>.</p>
-
-<h2 id="orcid">10. ORCID</h2>
+<h2 id="orcid">14. ORCID</h2>
 <ul>
-  <li>Each person can have an ORCID iD, the researcher identifier. It's checked as you type, including its check digit, and no two people can share one.</li>
+  <li>ORCID (Open Researcher and Contributor ID) is the researchers' identifier. Each person can have an ORCID iD. It's checked as you type, including its check digit, and no two people can share one.</li>
   <li>Their page then shows their public ORCID record: name, employment, education and recent works. It's <strong>read live from ORCID each time the page opens</strong>. Nothing from ORCID is stored here.</li>
-  <li>This uses ORCID's free public interface without registration. Registering (see <a href="#setup">setting up</a>) adds "Sign in with ORCID", which proves an iD really belongs to the person.</li>
+  <li><strong>Sign in with ORCID</strong> proves an iD really belongs to the person, and claims the entry that has it.</li>
 </ul>
 
-<h2 id="map">11. Map, towns and categories</h2>
-<ul>
-  <li><strong>Town.</strong> People and organisations each have a town. You only type the town; when you save, it's looked up once on OpenStreetMap and its map position stored, so the <a href="map.php">map</a> doesn't look it up every time.</li>
-  <li><strong>Where a person appears.</strong> At their own town if they have one; otherwise at the town of their first organisation that has one; otherwise not on the map.</li>
-  <li><strong id="map-categories">Categories</strong> (Stroke survivor, Researcher, Clinician, Charity) colour the pins and filter the <a href="persons.php">people list</a> and the map. A person can have several; the first in the list sets the pin colour.</li>
-  <li><strong>Organisations</strong> show as dark squares. Their towns were first filled in as suggestions from head-office locations; correct any that are wrong.</li>
-  <li><strong>Filters</strong> on the map: project, organisation and category. "Show everything" clears them.</li>
-</ul>
+<h2 id="map">15. Map, towns and categories</h2>
+<p><strong>Town.</strong> People and organisations each have a town. When you save, it's looked up once on OpenStreetMap and its map position stored, so the <a href="map.php">map</a> doesn't look it up every time. If several places share the name, for example Dalkeith in Scotland and in Western Australia, you're asked which one.</p>
+<p><strong>Where a person appears.</strong> At their own town if they have one; otherwise at the town of their first organisation that has one; otherwise at the town of the lead organisation of their first project that has one; otherwise not on the map.</p>
+<p id="map-categories"><strong>Categories</strong> (for example Stroke survivor, Researcher, Clinician) colour the pins and filter the <a href="persons.php">people list</a> and the map. A person can have several; the first in the list sets the pin colour. Superadmins add, rename, recolour and reorder categories on the <a href="categories.php">Categories page</a>.</p>
+<p><strong>Organisations</strong> show as dark squares.</p>
+<p><strong>Filters</strong> on the map: tick any projects, organisations and categories. Ticks within one filter mean "any of these"; ticks across filters must all match. "Show everything" clears them.</p>
 
-<h2 id="photos">12. Photos</h2>
+<h2 id="photos">16. Photos</h2>
 <p>A photo can be added on a person's edit page, <strong>only with that person's agreement</strong>. JPEG, PNG or WebP, under 5 MB. It shows on their page and their map pin. Without a photo, their initials are shown. Photos aren't taken from the web.</p>
 
-<h2 id="privacy">13. What we hold, and what we don't</h2>
+<h2 id="cookies">17. Cookies</h2>
+<p>We use one cookie, and only to keep you signed in. It's like a cloakroom ticket: it only works on this site, and only says "ticket number such-and-such".</p>
+<p>Nothing sneaky: no tracking, no advertising, no analytics, nothing shared with any other website or company. It's thrown away when you sign out, when you close your browser, after 30 minutes without use (5 on a shared computer), and after 8 hours in any case.</p>
+<p>If your browser blocks cookies, reading still works but signing in won't. The sign-in page tells you if that's happening.</p>
+
+<h2 id="privacy">18. What we hold, and what we don't</h2>
 <ul>
-  <li><strong>Town, never home address,</strong> for the map.</li>
+  <li><strong>For the map, a town,</strong> never a home address.</li>
+  <li><strong>Contact details:</strong> email, phone and postal address where they've been given, shown only to the people listed in <a href="#contact-details">who sees contact details</a>.</li>
   <li><strong>Photos</strong> only with agreement.</li>
   <li><strong>ORCID records</strong> are read live and not stored.</li>
-  <li><strong>Contact details</strong> are shown only to the people listed in <a href="#contact-details">who sees contact details</a>.</li>
   <li><strong>Messages:</strong> who messaged whom and when, never the text.</li>
-  <li><strong>Sign-ins:</strong> which providers you use and your email address. Passwords are never seen or stored; email links are stored only as scrambled codes.</li>
+  <li><strong>Sign-ins:</strong> which services you use, your email address, and when you agreed to be emailed. Passwords are never seen or stored; email links are stored only as scrambled codes.</li>
   <li><strong>The data itself is never put in GitHub.</strong> Only the code and the table structure are.</li>
 </ul>
 
-<h2 id="structure">14. How the information is structured</h2>
+<h2 id="structure">19. How the information is structured</h2>
 <p>Main records, and the link tables that connect them:</p>
 <div class="table-wrap">
 <table class="data-table">
   <thead><tr><th>Table</th><th>Holds</th><th>Connects to</th></tr></thead>
   <tbody>
-    <tr><td><code>persons</code></td><td>People: name, contact details, town and map position, ORCID iD, photo</td><td>organisations and projects through roles; categories; domains</td></tr>
+    <tr><td><code>persons</code></td><td>People: name as written, preferred name, "sort as", contact details, town and map position, ORCID iD, photo</td><td>organisations and projects through roles; categories; domains</td></tr>
     <tr><td><code>organisations</code></td><td>Organisations: type, country, town and map position</td><td>people through roles; lead of projects; owner of frameworks; funder of schemes</td></tr>
     <tr><td><code>projects</code></td><td>Projects: acronym, type, years</td><td>people through roles; lead organisation; funding</td></tr>
-    <tr><td><code>frameworks</code></td><td>Frameworks, optionally owned by an organisation</td><td>organisations; domains</td></tr>
+    <tr><td><code>frameworks</code></td><td>Frameworks, optionally owned by an organisation, with a web address</td><td>organisations; domains</td></tr>
     <tr><td><code>funding_schemes</code></td><td>Funding schemes, each from a funder organisation</td><td>organisations; projects through funding</td></tr>
     <tr><td><code>domains</code></td><td>Areas of interest used as tags</td><td>anything, through domain tags</td></tr>
     <tr><td><code>person_organisation_roles</code></td><td>A person's role at an organisation: title, years, notes, and an optional email for that role</td><td>persons ↔ organisations</td></tr>
@@ -182,17 +202,19 @@ require 'includes/header.php';
     <tr><td><code>email_login_tokens</code></td><td>One-use email sign-in links (stored scrambled)</td></tr>
     <tr><td><code>user_org_admins</code>, <code>user_project_admins</code></td><td>Who is admin of which organisation or project. One table per kind, so deleting an organisation or project removes its admin rights with it.</td></tr>
     <tr><td><code>edit_log</code></td><td>The <a href="#change-log">change log</a></td></tr>
+    <tr><td><code>admin_todos</code></td><td>The <a href="#todo">to-do list</a>: each item says whether it's for an organisation's admins, a project's admins, or superadmins</td></tr>
+    <tr><td><code>app_settings</code></td><td>The <a href="#release-switches">release switches</a></td></tr>
   </tbody>
 </table>
 </div>
 
-<h2 id="setup">15. Setting up (for superadmins)</h2>
+<h2 id="setup">20. Setting up (for superadmins)</h2>
 <ul>
   <li><strong>Code</strong> is in the GitHub repo <code>51monharr15/SIG-Stakeholder-Database</code>, and live in <code>stroke/stakeholders</code> on the server. Database changes are in <code>db/migrations</code>.</li>
-  <li><strong>Settings</strong> are in <code>auth_config.php</code> on the server, never in GitHub: test mode on or off, and the ORCID, Google and LinkedIn credentials. Each sign-in button appears once its credentials are filled in.</li>
-  <li><strong>Registering a provider:</strong> ORCID (free public API credentials, from ORCID's developer tools), Google (an OAuth client in Google Cloud) and LinkedIn (an app linked to a LinkedIn Company Page). The address to give each one is <code><?= h(auth_url('auth_callback.php')) ?></code>.</li>
+  <li><strong>Settings</strong> are in <code>auth_config.php</code> on the server, never in GitHub: the ORCID, Google and LinkedIn credentials, and the message limits (<code>messages</code>: <code>per_user_per_day</code> and <code>admin_group_per_day</code>). Each sign-in button appears once its credentials are filled in.</li>
+  <li><strong>Release switches</strong> are on the <a href="admins.php#switches">Admins page</a>.</li>
+  <li><strong>Sign-in services:</strong> ORCID (public API credentials from ORCID's developer tools) and LinkedIn (an app linked to the Stroke Improvement Group's LinkedIn Company Page) are set up. Google needs an OAuth client in Google Cloud. The address to give each one is <code><?= h(auth_url('auth_callback.php')) ?></code>.</li>
   <li><strong>Email</strong> is sent using the mail settings of the SIG email utility on the same server.</li>
-  <li><strong>Message limits</strong> are in <code>auth_config.php</code> under <code>messages</code>: <code>per_user_per_day</code> and <code>admin_group_per_day</code>.</li>
 </ul>
 
 </div>

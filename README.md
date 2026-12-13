@@ -19,3 +19,7 @@ Stakeholder database for the Stroke Improvement Group (SIG) digitally enabled pe
 ## Related repos
 
 MeetingScheduler, SIG_email_util (its mail settings send this site's sign-in emails), LUsers, UI-Style-Guide.
+
+## Licence
+
+GNU AGPL v3 (Affero General Public Licence), with one extra condition: keep a visible "Based on the SIG Stakeholder Database" link to this repository. See `LICENSE` and `NOTICE.md`.

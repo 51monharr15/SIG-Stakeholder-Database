@@ -190,7 +190,8 @@ require 'includes/header.php';
     <div class="empty">No people recorded on this project.</div>
   <?php endif; ?>
   <div style="margin-top:.6rem;">
-<a href="person_project_role_form.php?project_id=<?= (int)$id ?>" class="btn btn-sm btn-ghost">Add person to this project</a>
+<?php $picker = render_link_person_picker($pdo, 'project', (int)$id); echo $picker; ?>
+<?php if (!$picker): ?><a href="person_project_role_form.php?project_id=<?= (int)$id ?>" class="btn btn-sm btn-ghost">Add person to this project</a><?php endif; ?>
   </div>
 </div>
 

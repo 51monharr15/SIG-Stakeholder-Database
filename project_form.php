@@ -193,7 +193,7 @@ require 'includes/header.php';
         <label for="email">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($project['email'] ?? '') ?>"
-               class="form-control input-email" placeholder="project@example.org">
+               class="form-control input-email" placeholder="project@uni.edu">
       </div>
       <div class="form-group">
         <label for="phone">Phone</label>
@@ -227,7 +227,7 @@ require 'includes/header.php';
       <label for="url">Website URL</label>
       <input type="url" id="url" name="url"
              value="<?= h($project['url']) ?>"
-             class="form-control" placeholder="https://example.org">
+             class="form-control" placeholder="https://www.uni.edu/project">
     </div>
 
     <div class="form-group">

@@ -3,7 +3,7 @@ require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 $pageTitle   = 'Dashboard';
-$breadcrumbs = [['label' => 'Home', 'url' => 'index.php']];
+$breadcrumbs = [];
 
 $counts = [];
 foreach ([
@@ -65,8 +65,8 @@ require 'includes/header.php';
     'Frameworks'           => 'frameworks.php',
     'Domains'              => 'domains.php',
     'Funding Schemes'      => 'funding_schemes.php',
-    'Organisation roles'   => 'person_org_roles.php',
-    'Project roles'        => 'person_project_roles.php',
+    'Organisation roles'   => 'roles.php?kind=organisation',
+    'Project roles'        => 'roles.php?kind=project',
     'Domain Tags'          => 'domain_tags.php',
   ];
   foreach ($counts as $label => $n):

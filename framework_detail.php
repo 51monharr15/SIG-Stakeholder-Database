@@ -87,6 +87,9 @@ require 'includes/header.php';
     <?php if ($f['scope']): ?>
       <p><strong>Scope:</strong> <?= h($f['scope']) ?></p>
     <?php endif; ?>
+    <?php if (!empty($f['url'])): ?>
+      <p><strong>Web address:</strong> <a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><?= h(preg_replace('#^https?://(www\.)?#', '', $f['url'])) ?></a></p>
+    <?php endif; ?>
     <?php if ($f['description']): ?>
       <p><strong>Description:</strong><br><?= nl2br(h($f['description'])) ?></p>
     <?php endif; ?>

@@ -206,7 +206,8 @@ require 'includes/header.php';
     <div class="empty">No people recorded at this organisation.</div>
   <?php endif; ?>
   <div style="margin-top:.6rem;">
-    <a href="person_org_role_form.php?organisation_id=<?= $id ?>" class="btn btn-sm btn-ghost">Add person to this organisation</a>
+    <?php $picker = render_link_person_picker($pdo, 'organisation', (int)$id); echo $picker; ?>
+    <?php if (!$picker): ?><a href="person_org_role_form.php?organisation_id=<?= $id ?>" class="btn btn-sm btn-ghost">Add person to this organisation</a><?php endif; ?>
   </div>
 </div>
 

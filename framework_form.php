@@ -9,6 +9,7 @@ $framework = [
     'abbreviation' => '',
     'owner_org_id' => '',
     'scope'        => '',
+    'url'          => '',
     'description'  => '',
 ];
 $editing = false;
@@ -30,6 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $abbreviation = trim($_POST['abbreviation'] ?? '');
     $owner_org_id = (int)($_POST['owner_org_id'] ?? 0);
     $scope        = trim($_POST['scope']        ?? '');
+    $url          = trim($_POST['url']          ?? '');
+    if ($url !== '' && !preg_match('#^https?://#i', $url)) $url = 'https://' . $url;
+    if ($url !== '' && !filter_var($url, FILTER_VALIDATE_URL)) $errors[] = 'That web address doesn\'t look right.';
     $description  = trim($_POST['description']  ?? '');
 
     if ($name === '') $errors[] = 'Framework name is required.';
@@ -40,12 +44,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $abbreviation ?: null,
             $owner_org_id ?: null,
             $scope        ?: null,
+            $url          ?: null,
             $description  ?: null,
         ];
         if ($editing) {
             $stmt = $pdo->prepare('
                 UPDATE frameworks
-                SET name=?, abbreviation=?, owner_org_id=?, scope=?, description=?
+                SET name=?, abbreviation=?, owner_org_id=?, scope=?, url=?, description=?
                 WHERE framework_id=?');
             $stmt->execute([...$vals, $id]);
             set_flash('success', 'Framework updated.');
@@ -53,15 +58,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $stmt = $pdo->prepare('
                 INSERT INTO frameworks
-                    (name, abbreviation, owner_org_id, scope, description)
-                VALUES (?,?,?,?,?)');
+                    (name, abbreviation, owner_org_id, scope, url, description)
+                VALUES (?,?,?,?,?,?)');
             $stmt->execute($vals);
             $newid = $pdo->lastInsertId();
             set_flash('success', 'Framework added.');
             redirect("framework_detail.php?id=$newid");
         }
     }
-    $framework = compact('name','abbreviation','owner_org_id','scope','description');
+    $framework = compact('name','abbreviation','owner_org_id','scope','url','description');
 }
 
 $orgs   = get_all_organisations($pdo);
@@ -116,6 +121,11 @@ require 'includes/header.php';
           <?php endforeach; ?>
         </datalist>
       </div>
+    </div>
+
+    <div class="form-group">
+      <label>Web address</label>
+      <input type="url" name="url" value="<?= h($framework['url'] ?? '') ?>" class="form-control" placeholder="https://www.inst.ac.uk/framework">
     </div>
 
     <div class="form-group">

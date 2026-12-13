@@ -10,6 +10,7 @@ $sortBy  = trim($_GET['sort']    ?? 'full_name');
 $order   = trim($_GET['order']   ?? 'asc');
 $cat     = (int)($_GET['cat'] ?? 0);
 
+fill_missing_sort_keys($pdo);
 $people     = get_persons_list($pdo, $search, $country, $sortBy, $order, $cat);
 $countries  = get_distinct_countries($pdo);
 $categories = get_person_categories($pdo);
@@ -23,7 +24,7 @@ require 'includes/header.php';
 <div class="page-header">
   <div>
     <h1>People</h1>
-    <p class="page-intro">People are individuals in the ecosystem. Each person can be linked to organisations (with roles) and to projects (with roles). You can tag people with domains of interest. View all <a href="person_org_roles.php">organisation roles</a> or <a href="person_project_roles.php">project roles</a>.</p>
+    <p class="page-intro">People are individuals in the ecosystem. Each person can be linked to organisations (with roles) and to projects (with roles). You can tag people with domains of interest. See <a href="roles.php">all roles</a>.</p>
     <div class="subtitle">
       <?php $count = is_array($people) ? count($people) : 0; ?>
       <?= $count ?> person<?= $count !== 1 ? 's' : '' ?>
@@ -49,7 +50,6 @@ require 'includes/header.php';
       <option value="<?= (int)$c['category_id'] ?>" <?= (int)$c['category_id'] === $cat ? 'selected' : '' ?>><?= h($c['name']) ?></option>
     <?php endforeach; ?>
   </select>
-  <a href="map.php" class="btn btn-ghost btn-sm">Map</a>
   <?php if ($search || $country || $cat): ?>
     <a href="persons.php" class="btn btn-ghost btn-sm">Clear</a>
   <?php endif; ?>

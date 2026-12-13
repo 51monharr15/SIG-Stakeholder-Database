@@ -3,7 +3,8 @@ require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-// People: own town if set, otherwise their first organisation that has a map position
+// People: own town if set, otherwise their first organisation that has a map position,
+// otherwise the lead organisation of their first project that has one
 $people = $pdo->query("
     SELECT p.person_id, p.full_name, p.town, p.orcid, p.photo_file,
            p.latitude AS plat, p.longitude AS plon,
@@ -13,6 +14,9 @@ $people = $pdo->query("
              WHERE r.person_id = p.person_id AND o.latitude IS NOT NULL ORDER BY r.person_org_role_id LIMIT 1) AS olon,
            (SELECT CONCAT(o.town, ' (via ', o.name, ')') FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id
              WHERE r.person_id = p.person_id AND o.latitude IS NOT NULL ORDER BY r.person_org_role_id LIMIT 1) AS otown,
+           (SELECT CONCAT(o.latitude, ',', o.longitude, ',', o.town, ' (via ', j.name, ')') FROM person_project_roles r JOIN projects j ON j.project_id = r.project_id
+             JOIN organisations o ON o.organisation_id = j.lead_org_id
+             WHERE r.person_id = p.person_id AND o.latitude IS NOT NULL ORDER BY r.person_project_role_id LIMIT 1) AS jpos,
            (SELECT GROUP_CONCAT(DISTINCT r.organisation_id) FROM person_organisation_roles r WHERE r.person_id = p.person_id) AS org_ids,
            (SELECT GROUP_CONCAT(DISTINCT o.name ORDER BY o.name SEPARATOR ', ') FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id WHERE r.person_id = p.person_id) AS org_names,
            (SELECT GROUP_CONCAT(DISTINCT r.project_id) FROM person_project_roles r WHERE r.person_id = p.person_id) AS project_ids,
@@ -35,9 +39,13 @@ $ids = function ($s) { return $s ? array_map('intval', explode(',', $s)) : []; }
 $peopleOut = [];
 $unplacedPeople = 0;
 foreach ($people as $p) {
-    $own = $p['plat'] !== null;
-    $lat = $own ? $p['plat'] : $p['olat'];
-    $lon = $own ? $p['plon'] : $p['olon'];
+    $own   = $p['plat'] !== null;
+    $lat   = $own ? $p['plat'] : $p['olat'];
+    $lon   = $own ? $p['plon'] : $p['olon'];
+    $where = $own ? $p['town'] : $p['otown'];
+    if ($lat === null && $p['jpos']) {
+        [$lat, $lon, $where] = explode(',', $p['jpos'], 3);
+    }
     if ($lat === null) { $unplacedPeople++; continue; }
     $peopleOut[] = [
         'id'    => (int)$p['person_id'],
@@ -45,7 +53,7 @@ foreach ($people as $p) {
         'ini'   => initials($p['full_name']),
         'lat'   => (float)$lat,
         'lon'   => (float)$lon,
-        'where' => $own ? $p['town'] : $p['otown'],
+        'where' => $where,
         'own'   => $own,
         'orcid' => $p['orcid'],
         'photo' => photo_url($p['photo_file']),
@@ -99,26 +107,25 @@ require 'includes/header.php';
   </div>
 </div>
 
-<div class="map-filters">
-  <select id="f-project">
-    <option value="">All projects</option>
-    <?php foreach ($projects as $pr): ?>
-      <option value="<?= (int)$pr['project_id'] ?>"><?= h($pr['acronym'] ? $pr['acronym'] . ' — ' . $pr['name'] : $pr['name']) ?></option>
-    <?php endforeach; ?>
-  </select>
-  <select id="f-org">
-    <option value="">All organisations</option>
-    <?php foreach ($orgs as $o): ?>
-      <option value="<?= (int)$o['organisation_id'] ?>" <?= $focusOrg === (int)$o['organisation_id'] ? 'selected' : '' ?>><?= h($o['name']) ?></option>
-    <?php endforeach; ?>
-  </select>
-  <select id="f-cat">
-    <option value="">All categories</option>
-    <?php foreach ($categories as $c): ?>
-      <option value="<?= (int)$c['category_id'] ?>"><?= h($c['name']) ?></option>
-    <?php endforeach; ?>
-    <option value="none">No category yet</option>
-  </select>
+<?php
+$tick = function (string $id, string $label, array $items, array $checked = []) {
+    $out = '<details class="tick-filter" id="' . $id . '"><summary>' . h($label) . ' <span class="tick-count"></span></summary><div class="tick-list">';
+    if (count($items) > 12) $out .= '<input type="search" class="form-control tick-search" placeholder="Type to narrow the list">';
+    foreach ($items as $v => $t) {
+        $out .= '<label><input type="checkbox" value="' . h((string)$v) . '"' . (in_array((string)$v, $checked, true) ? ' checked' : '') . '> ' . h($t) . '</label>';
+    }
+    return $out . '</div></details>';
+};
+$projItems = []; foreach ($projects as $pr) $projItems[(int)$pr['project_id']] = $pr['acronym'] ? $pr['acronym'] . ' — ' . $pr['name'] : $pr['name'];
+$orgItems  = []; foreach ($orgs as $o) $orgItems[(int)$o['organisation_id']] = $o['name'];
+asort($orgItems, SORT_NATURAL | SORT_FLAG_CASE);
+$catItems  = []; foreach ($categories as $c) $catItems[(int)$c['category_id']] = $c['name'];
+$catItems['none'] = 'No category yet';
+?>
+<div class="search-panel map-filters">
+  <?= $tick('f-project', 'Projects', $projItems) ?>
+  <?= $tick('f-org', 'Organisations', $orgItems, $focusOrg ? [(string)$focusOrg] : []) ?>
+  <?= $tick('f-cat', 'Categories', $catItems) ?>
   <label class="check-inline"><input type="checkbox" id="f-people" checked> People</label>
   <label class="check-inline"><input type="checkbox" id="f-orgs" checked> Organisations</label>
   <button type="button" id="f-reset" class="btn btn-primary btn-sm" style="display:none">Show everything</button>
@@ -197,21 +204,32 @@ require 'includes/header.php';
       fCat = document.getElementById('f-cat'), fPeople = document.getElementById('f-people'),
       fOrgs = document.getElementById('f-orgs'), fCount = document.getElementById('f-count'),
       fReset = document.getElementById('f-reset');
+  function ticked(box) { return Array.prototype.slice.call(box.querySelectorAll('.tick-list input[type=checkbox]:checked')); }
+  function values(box) { return ticked(box).map(function (i) { return i.value; }); }
+  function names(box) { return ticked(box).map(function (i) { return i.parentNode.textContent.trim(); }); }
+  function setCount(box) { var n = ticked(box).length; box.querySelector('.tick-count').textContent = n ? '(' + n + ')' : ''; }
+  function any(list, wanted) { for (var i = 0; i < list.length; i++) if (wanted[list[i]]) return true; return false; }
+  function asSet(arr) { var s = {}; arr.forEach(function (v) { s[v] = 1; }); return s; }
+
   fReset.addEventListener('click', function () {
-    fProject.value = ''; fOrg.value = ''; fCat.value = ''; fPeople.checked = true; fOrgs.checked = true;
+    [fProject, fOrg, fCat].forEach(function (b) { ticked(b).forEach(function (i) { i.checked = false; }); b.open = false; });
+    fPeople.checked = true; fOrgs.checked = true;
     map.closePopup(); apply(false); map.setView([54.5, -3], 5);
   });
 
+  // Either within one filter, all across filters
   function apply(fit) {
-    var proj = +fProject.value || 0, org = +fOrg.value || 0, cat = fCat.value;
+    var proj = values(fProject), org = values(fOrg), cat = values(fCat);
+    var projS = asSet(proj.map(Number)), orgS = asSet(org.map(Number)), catS = asSet(cat.filter(function (c) { return c !== 'none'; }).map(Number));
+    var wantNone = cat.indexOf('none') >= 0;
     var showP = fPeople.checked, showO = fOrgs.checked;
+    [fProject, fOrg, fCat].forEach(setCount);
     var keepP = personMarkers.filter(function (m) {
       var p = m._rec;
       if (!showP) return false;
-      if (proj && p.projects.indexOf(proj) < 0) return false;
-      if (org && p.orgs.indexOf(org) < 0) return false;
-      if (cat === 'none' && p.cats.length) return false;
-      if (cat && cat !== 'none' && p.cats.indexOf(+cat) < 0) return false;
+      if (proj.length && !any(p.projects, projS)) return false;
+      if (org.length && !any(p.orgs, orgS)) return false;
+      if (cat.length && !(any(p.cats, catS) || (wantNone && !p.cats.length))) return false;
       return true;
     });
     var orgsOfPeople = {};
@@ -219,31 +237,48 @@ require 'includes/header.php';
     var keepO = orgMarkers.filter(function (m) {
       var o = m._rec;
       if (!showO) return false;
-      if (org) return o.id === org;
-      if (proj) return o.projects.indexOf(proj) >= 0 || orgsOfPeople[o.id];
-      if (cat) return orgsOfPeople[o.id];
+      if (org.length) return !!orgS[o.id];
+      if (proj.length) return any(o.projects, projS) || orgsOfPeople[o.id];
+      if (cat.length) return orgsOfPeople[o.id];
       return true;
     });
     cluster.clearLayers();
     cluster.addLayers(keepP.concat(keepO));
-    var filtered = proj || org || cat || !showP || !showO;
+    var filtered = proj.length || org.length || cat.length || !showP || !showO;
     fReset.style.display = filtered ? '' : 'none';
     var what = [];
-    if (org)  what.push(fOrg.options[fOrg.selectedIndex].text);
-    if (proj) what.push(fProject.options[fProject.selectedIndex].text);
-    if (cat)  what.push(fCat.options[fCat.selectedIndex].text);
-    fCount.textContent = (what.length ? 'Showing only ' + what.join(' + ') + ': ' : '') +
+    if (org.length)  what.push(names(fOrg).join(' or '));
+    if (proj.length) what.push(names(fProject).join(' or '));
+    if (cat.length)  what.push(names(fCat).join(' or '));
+    fCount.textContent = (what.length ? 'Showing ' + what.join(', and ') + ': ' : '') +
       keepP.length + ' people, ' + keepO.length + ' organisations';
     if (fit && keepP.length + keepO.length) {
       map.fitBounds(L.featureGroup(keepP.concat(keepO)).getBounds().pad(0.2), { maxZoom: 12 });
     }
   }
 
-  [fProject, fOrg, fCat, fPeople, fOrgs].forEach(function (el) { el.addEventListener('change', function () { apply(true); }); });
+  [fProject, fOrg, fCat].forEach(function (box) {
+    box.addEventListener('change', function () { apply(true); });
+    var q = box.querySelector('.tick-search');
+    if (q) q.addEventListener('input', function () {
+      var t = q.value.toLowerCase();
+      box.querySelectorAll('.tick-list label').forEach(function (l) { l.hidden = t && l.textContent.toLowerCase().indexOf(t) < 0; });
+    });
+  });
+  [fPeople, fOrgs].forEach(function (el) { el.addEventListener('change', function () { apply(true); }); });
+  // Close an open filter list when clicking elsewhere
+  document.addEventListener('click', function (e) {
+    [fProject, fOrg, fCat].forEach(function (b) { if (b.open && !b.contains(e.target)) b.open = false; });
+  });
 
   map.on('popupopen', function (e) {
     var a = e.popup.getElement().querySelector('.show-org-people');
-    if (a) a.addEventListener('click', function (ev) { ev.preventDefault(); fOrg.value = a.getAttribute('data-org'); map.closePopup(); apply(true); });
+    if (a) a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var id = a.getAttribute('data-org');
+      fOrg.querySelectorAll('.tick-list input').forEach(function (i) { i.checked = i.value === id; });
+      map.closePopup(); apply(true);
+    });
   });
 
   apply(!!FOCUS_ORG);
