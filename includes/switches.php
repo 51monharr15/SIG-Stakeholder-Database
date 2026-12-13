@@ -65,6 +65,9 @@ function todo_add(PDO $pdo, string $kind, string $summary, ?string $scopeType = 
     $u = current_user();
     $pdo->prepare('INSERT INTO admin_todos (kind, scope_type, scope_id, person_id, raised_by, summary, data_json) VALUES (?,?,?,?,?,?,?)')
         ->execute([$kind, $scopeType, $scopeId, $personId, $u ? (int)$u['user_id'] : null, mb_substr($summary, 0, 500), $data ? json_encode($data, JSON_UNESCAPED_UNICODE) : null]);
+    $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, after_json) VALUES (?,?,?,?,?,?)')
+        ->execute([$u ? (int)$u['user_id'] : null, basename($_SERVER['SCRIPT_NAME'] ?? ''), 'person', $personId, 'to-do raised: ' . $kind,
+                   json_encode(['summary' => $summary, 'data' => $data], JSON_UNESCAPED_UNICODE)]);
 }
 
 /** SQL condition (and parameters) for the to-do items the current user may see. */

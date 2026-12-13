@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($do === 'reject') {
         $outcome = 'Turned down';
     } else {
-        $outcome = 'Checked, nothing to do';
+        $outcome = 'Acknowledged';
     }
     $pdo->prepare('UPDATE admin_todos SET done_at = NOW(), done_by = ?, outcome = ? WHERE todo_id = ?')->execute([(int)$me['user_id'], $outcome, (int)$t['todo_id']]);
     $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, after_json) VALUES (?,?,?,?,?,?)')
@@ -64,16 +64,13 @@ $sql = "SELECT t.*, p.full_name, COALESCE(rp.full_name, ru.display_name) AS rais
 $open = $pdo->prepare($sql . 't.done_at IS NULL ORDER BY t.todo_id');
 $open->execute($args);
 $open = $open->fetchAll(PDO::FETCH_ASSOC);
-$done = $pdo->prepare($sql . 't.done_at IS NOT NULL ORDER BY t.done_at DESC LIMIT 20');
-$done->execute($args);
-$done = $done->fetchAll(PDO::FETCH_ASSOC);
 
 $buttons = [
     'email_changed' => ['approve' => 'Approve and send the claim link', 'reject' => 'Turn down'],
-    'not_me'        => ['release' => 'Release the claim', 'ok' => 'Nothing to do'],
-    'email_not_me'  => ['ok' => 'Fine', 'restore' => 'Put the email back'],
-    'self_merge'    => ['ok' => 'Fine'],
-    'self_join'     => ['ok' => 'Fine', 'remove' => 'Remove this connection'],
+    'not_me'        => ['release' => 'Release the claim', 'ok' => 'Acknowledged'],
+    'email_not_me'  => ['ok' => 'Acknowledged', 'restore' => 'Put the email back'],
+    'self_merge'    => ['ok' => 'Acknowledged'],
+    'self_join'     => ['ok' => 'Acknowledged', 'remove' => 'Remove this connection'],
 ];
 $scopeLink = function (array $t): string {
     if (!$t['scope_type']) return 'Superadmins';
@@ -105,7 +102,7 @@ require 'includes/header.php';
       </td>
       <td><?= $scopeLink($t) ?></td>
       <td class="todo-actions">
-        <?php foreach ($buttons[$t['kind']] ?? ['ok' => 'Done'] as $do => $label): ?>
+        <?php foreach ($buttons[$t['kind']] ?? ['ok' => 'Acknowledged'] as $do => $label): ?>
           <form method="POST" class="inline-form"><?= csrf_field() ?>
             <input type="hidden" name="todo_id" value="<?= (int)$t['todo_id'] ?>"><input type="hidden" name="do" value="<?= $do ?>">
             <button class="btn btn-sm <?= in_array($do, ['approve', 'ok'], true) ? 'btn-secondary' : 'btn-ghost' ?>"><?= h($label) ?></button>
@@ -118,17 +115,5 @@ require 'includes/header.php';
 </table></div>
 <?php endif; ?>
 
-<?php if ($done): ?>
-<div class="rel-section">
-  <h2><span>Done recently</span> <span class="rel-count"><?= count($done) ?></span></h2>
-  <div class="table-wrap"><table class="data-table">
-    <thead><tr><th>Done</th><th>What</th><th>Outcome</th><th>By</th></tr></thead>
-    <tbody>
-    <?php foreach ($done as $t): ?>
-      <tr><td><?= h(substr($t['done_at'], 0, 16)) ?></td><td><?= h($t['summary']) ?></td><td><?= h($t['outcome']) ?></td><td><?= h($t['done_name'] ?? '') ?></td></tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table></div>
-</div>
-<?php endif; ?>
+<p class="field-hint">Items you deal with leave this list. What was done, and by whom, is kept in the change log.</p>
 <?php require 'includes/footer.php'; ?>
