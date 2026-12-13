@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($r['merged']) { $people++; $entries += $r['merged']; $done[] = $name . ($r['merged'] > 1 ? ' (' . $r['merged'] . ')' : ''); }
         if ($r['left']) $left[] = $name;
     }
-    if ($entries) set_flash('success', 'Tidied ' . $entries . ' duplicate ' . ($entries == 1 ? 'entry' : 'entries') . ' for ' . $people . ' ' . ($people == 1 ? 'person' : 'people') . '. They are listed under Recently tidied below.' . ($left ? ' ' . count($left) . ' still ' . (count($left) == 1 ? 'needs' : 'need') . ' your decision.' : ''));
+    if ($entries) set_flash('success', 'Tidied ' . $entries . ' duplicate ' . ($entries == 1 ? 'entry' : 'entries') . ' for ' . $people . ' ' . ($people == 1 ? 'person' : 'people') . '. They are listed under Tidied in the last 24 hours below.' . ($left ? ' ' . count($left) . ' still ' . (count($left) == 1 ? 'needs' : 'need') . ' your decision.' : ''));
     elseif (!$failed) set_flash('info', $left ? 'Nothing could be tidied without a decision from you.' : 'There was nothing left to tidy.');
     if ($failed) set_flash('danger', $failed . ' could not be tidied and was left as it was. The reason is in the server error log.');
     redirect('duplicates.php');
@@ -95,19 +95,17 @@ require 'includes/header.php';
 </div>
 
 <?php
-$totalDone = (int)$pdo->query("SELECT COUNT(*) FROM edit_log WHERE entity_type = 'person' AND action = 'merge'")->fetchColumn();
-$limit = $totalDone;
-$done = $totalDone ? $pdo->query("SELECT changed_at, before_json FROM edit_log WHERE entity_type = 'person' AND action = 'merge' ORDER BY log_id DESC LIMIT " . max(1, $limit))->fetchAll(PDO::FETCH_ASSOC) : [];
+$done = $pdo->query("SELECT changed_at, before_json FROM edit_log WHERE entity_type = 'person' AND action = 'merge' AND changed_at >= NOW() - INTERVAL 1 DAY ORDER BY log_id DESC")->fetchAll(PDO::FETCH_ASSOC);
 if ($done): ?>
 <div class="rel-section">
-  <h2><span>Recently tidied</span> <span class="rel-count"><?= count($done) ?> of <?= $totalDone ?></span></h2>
+  <h2><span>Tidied in the last 24 hours</span> <span class="rel-count"><?= count($done) ?></span></h2>
   <div class="table-wrap"><table class="data-table"><tbody>
   <?php foreach ($done as $d): $j = json_decode((string)$d['before_json'], true) ?: []; ?>
     <tr><td class="nowrap"><?= h(substr((string)$d['changed_at'], 0, 16)) ?></td>
         <td><?= h((string)($j['removed']['full_name'] ?? '')) ?> (entry <?= (int)($j['removed']['person_id'] ?? 0) ?>) was merged into <a href="person_detail.php?id=<?= (int)($j['kept']['person_id'] ?? 0) ?>"><?= h((string)($j['kept']['full_name'] ?? '')) ?></a></td></tr>
   <?php endforeach; ?>
   </tbody></table></div>
-  <p class="field-hint">The change log keeps a full copy of each removed entry.</p>
+  <p class="field-hint">Older ones drop off this list. The change log keeps a full copy of every removed entry.</p>
 </div>
 <?php endif; ?>
 
