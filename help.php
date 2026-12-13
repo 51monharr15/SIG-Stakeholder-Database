@@ -35,7 +35,7 @@ require 'includes/header.php';
       <li><a href="#orcid">ORCID</a></li>
       <li><a href="#map">Map, towns and categories</a></li>
       <li><a href="#photos">Photos</a></li>
-      <li><a href="#cookies">Cookies</a></li>
+      <li><a href="#cookies">Remembering you're signed in</a></li>
       <li><a href="#privacy">What we hold, and what we don't</a></li>
       <li><a href="#structure">How the information is structured</a></li>
       <li><a href="#setup">Setting up (for superadmins)</a></li>
@@ -155,10 +155,10 @@ require 'includes/header.php';
 <h2 id="photos">16. Photos</h2>
 <p>A photo can be added on a person's edit page, <strong>only with that person's agreement</strong>. JPEG, PNG or WebP, under 5 MB. It shows on their page and their map pin. Without a photo, their initials are shown. Photos aren't taken from the web.</p>
 
-<h2 id="cookies">17. Cookies</h2>
-<p>We use one cookie, and only to keep you signed in. It's like a cloakroom ticket: it only works on this site, and only says "ticket number such-and-such". If you choose to stay signed in for a day or longer, a second ticket of the same kind remembers that choice on that device until it runs out or you sign out.</p>
-<p>Nothing sneaky: no tracking, no advertising, no analytics, nothing shared with any other website or company. It's thrown away when you sign out, when you close your browser, after 30 minutes without use (5 on a shared computer), and after 8 hours in any case.</p>
-<p>If your browser blocks cookies, reading still works but signing in won't. The sign-in page tells you if that's happening.</p>
+<h2 id="cookies">17. Remembering you're signed in</h2>
+<p>While you're signed in, we record who you are in a cookie. That is the only cookie this site uses, and it is used for nothing else: no tracking, no advertising, nothing shared with anyone.</p>
+<p>It lasts only while you're signed in: until you sign out, or for the time you chose when you signed in.</p>
+<p>If your browser blocks cookies, you can still read everything, but you can't sign in. The sign-in page tells you if that's happening.</p>
 
 <p id="removal"><strong>Being removed.</strong> Every entry has a "Remove me from this register" link, and anyone can ask from the <a href="forget.php">removal page</a>. We email a confirmation link to the address you give; once you click it, if that address is on your entry, your entry is forgotten straight away. Otherwise an administrator checks first. A forgotten entry reads "Person forgotten by request": name, contact details, ORCID iD, town, photo, notes and role titles are removed, any sign-in is deleted, and earlier copies in our records are cleared. We keep only a scrambled form of your email address (and ORCID iD), so you aren't added again.</p>
 
