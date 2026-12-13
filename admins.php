@@ -113,12 +113,10 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
 
 <div class="rel-section" id="switches">
   <h2><span>Release switches <?= help_link('release-switches') ?></span></h2>
-  <p class="field-hint">New features start on for superadmins only. Try them, then widen them here.</p>
   <div class="table-wrap"><table class="data-table">
-    <thead><tr><th>Feature</th><th>Who has it</th></tr></thead>
+    <thead><tr><th>Feature</th><th>Enabled for</th></tr></thead>
     <tbody>
-    <?php $allUsers = all_users($pdo); foreach (feature_list() as $fname => $fdesc): $cur = feature_setting($fname);
-          $named = strpos($cur, 'users:') === 0 ? array_map('intval', explode(',', substr($cur, 6))) : []; ?>
+    <?php foreach (feature_list() as $fname => $fdesc): $cur = feature_setting($fname); if (!isset(feature_levels()[$cur])) $cur = 'superadmins'; ?>
       <tr>
         <td><?= h($fdesc) ?></td>
         <td>
@@ -127,22 +125,18 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
             <input type="hidden" name="action" value="set_switch">
             <input type="hidden" name="feature" value="<?= h($fname) ?>">
             <input type="hidden" name="back" value="admins.php#switches">
-            <select name="value" onchange="this.form.querySelector('.switch-users').hidden = this.value !== 'users'">
-              <?php foreach (['off' => 'Off', 'superadmins' => 'Superadmins only', 'users' => 'Superadmins and these people', 'everyone' => 'Everyone'] as $v => $lbl): ?>
-                <option value="<?= $v ?>" <?= ($v === 'users' ? $named : $cur === $v) ? 'selected' : '' ?>><?= $lbl ?></option>
+            <select name="value" onchange="this.form.submit()">
+              <?php foreach (feature_levels() as $v => $lbl): ?>
+                <option value="<?= $v ?>" <?= $cur === $v ? 'selected' : '' ?>><?= $lbl ?></option>
               <?php endforeach; ?>
             </select>
-            <select name="users[]" multiple size="4" class="switch-users" <?= $named ? '' : 'hidden' ?> title="Hold Ctrl to pick several">
-              <?php foreach ($allUsers as $au): ?>
-                <option value="<?= (int)$au['user_id'] ?>" <?= in_array((int)$au['user_id'], $named, true) ? 'selected' : '' ?>><?= h($au['label']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <button class="btn btn-sm btn-secondary">Save</button>
+            <noscript><button class="btn btn-sm btn-secondary">Save</button></noscript>
           </form>
         </td>
       </tr>
     <?php endforeach; ?>
     </tbody>
   </table></div>
+  <p class="field-hint">None: hidden from everyone. Superadmins: only superadmins. Admins: anyone who is admin of an organisation or project, and superadmins. All: every user.</p>
 </div>
 <?php require 'includes/footer.php'; ?>

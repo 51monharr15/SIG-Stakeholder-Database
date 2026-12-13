@@ -91,16 +91,11 @@ switch ($action) {
         $f = (string)($_POST['feature'] ?? '');
         if (!isset(feature_list()[$f])) $deny('Unknown feature.');
         $v = (string)($_POST['value'] ?? '');
-        if ($v === 'users') {
-            $ids = array_values(array_filter(array_map('intval', (array)($_POST['users'] ?? []))));
-            $v = $ids ? 'users:' . implode(',', $ids) : 'superadmins';
-        } elseif (!in_array($v, ['off', 'superadmins', 'everyone'], true)) {
-            $deny('Unknown setting.');
-        }
+        if (!isset(feature_levels()[$v])) $deny('Unknown setting.');
         $pdo->prepare('INSERT INTO app_settings (name, value, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by)')
             ->execute(['feature.' . $f, $v, $me['user_id']]);
         $log('set_switch', null, 0, ['feature' => $f, 'value' => $v]);
-        set_flash('success', 'Saved: ' . feature_list()[$f] . ' is now ' . feature_label($v) . '.');
+        set_flash('success', 'Saved: ' . feature_list()[$f] . ': enabled for ' . feature_label($v) . '.');
         break;
 
     default:

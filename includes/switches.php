@@ -1,7 +1,9 @@
 <?php // stakeholders/includes/switches.php — release switches and the admin to-do list
 //
-// Release switches: each new feature can be off, on for superadmins only, on for a named list of people, or on for everyone.
-// Superadmins change them on the Admins page. A feature with no setting yet is on for superadmins only.
+// Release switches: each new feature is enabled for None, Superadmins, Admins (anyone who is admin of an organisation
+// or project, plus superadmins) or All. Superadmins change them on the Admins page; the page lists whatever is in
+// feature_list(), so adding a feature means adding one line there. A feature with no setting yet is for Superadmins.
+// Once a feature has settled for All, its switch and its line here should be removed.
 
 function feature_list(): array {
     return [
@@ -36,15 +38,22 @@ function feature(string $name, ?array $u = null): bool {
     $u = $u ?? current_user();
     if (!$u) return false;
     if (is_superadmin($u)) return true;
-    if (strpos($v, 'users:') === 0) return in_array((int)$u['user_id'], array_map('intval', explode(',', substr($v, 6))), true);
+    if ($v === 'admins') {
+        global $pdo;
+        $st = $pdo->prepare('SELECT (SELECT COUNT(*) FROM user_org_admins WHERE user_id = ?) + (SELECT COUNT(*) FROM user_project_admins WHERE user_id = ?)');
+        $st->execute([(int)$u['user_id'], (int)$u['user_id']]);
+        return (int)$st->fetchColumn() > 0;
+    }
     return false;
 }
 
+/** The choices, as shown on the Admins page: "Feature enabled for …" */
+function feature_levels(): array {
+    return ['off' => 'None', 'superadmins' => 'Superadmins', 'admins' => 'Admins', 'everyone' => 'All'];
+}
+
 function feature_label(string $v): string {
-    if ($v === 'everyone') return 'everyone';
-    if ($v === 'off')      return 'off';
-    if (strpos($v, 'users:') === 0) return 'superadmins and named people';
-    return 'superadmins only';
+    return feature_levels()[$v] ?? 'Superadmins';
 }
 
 /* ---------- Admin to-do list ---------- */
