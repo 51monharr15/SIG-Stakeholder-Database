@@ -525,7 +525,11 @@ function render_town_choices(?array $choices): string {
 }
 
 function get_person_categories(PDO $pdo): array {
-    return $pdo->query('SELECT category_id, name, pin_colour FROM person_categories ORDER BY sort_order, name')->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        return $pdo->query('SELECT category_id, name, pin_colour, self_only FROM person_categories ORDER BY sort_order, name')->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return $pdo->query('SELECT category_id, name, pin_colour, 0 AS self_only FROM person_categories ORDER BY sort_order, name')->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
 
 function get_person_category_ids(PDO $pdo, int $personId): array {

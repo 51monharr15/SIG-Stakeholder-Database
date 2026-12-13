@@ -67,6 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $oldTown                  = $editing ? ($row['town'] ?? null) : null;
     $person['town']           = trim($_POST['town'] ?? '');
     $categoryIds              = array_map('intval', $_POST['categories'] ?? []);
+    // Self-declared categories (for example Stroke survivor): only the person can set or clear them
+    $isSelf = ($me = current_user()) && $editing && (int)$me['person_id'] === $id;
+    $selfOnly = array_map('intval', array_column(array_filter(get_person_categories($pdo), function ($c) { return !empty($c['self_only']); }), 'category_id'));
+    $already  = $editing ? get_person_category_ids($pdo, $id) : [];
+    if (!$isSelf) {
+        $categoryIds = array_values(array_unique(array_merge(array_diff($categoryIds, $selfOnly), array_intersect($already, $selfOnly))));
+    }
 
     if ($person['full_name'] === '') {
         $errors[] = 'Full name is required.';
@@ -229,15 +236,19 @@ require 'includes/header.php';
     <div class="form-group">
       <label>Categories</label>
       <div class="check-row">
-        <?php foreach (get_person_categories($pdo) as $c): ?>
-          <label class="check-chip">
+        <?php $meNow = current_user(); $selfEdit = $meNow && $editing && (int)$meNow['person_id'] === (int)$id; ?>
+        <?php foreach (get_person_categories($pdo) as $c): if (!empty($c['self_only']) && !$selfEdit) continue; ?>
+          <label class="check-chip"<?= !empty($c['self_only']) ? ' title="Only you can set this. Ticking it means you agree to us holding it."' : '' ?>>
             <input type="checkbox" name="categories[]" value="<?= (int)$c['category_id'] ?>"
                    <?= in_array((int)$c['category_id'], $categoryIds, true) ? 'checked' : '' ?>>
             <span class="cat-dot" style="background:<?= h($c['pin_colour']) ?>"></span><?= h($c['name']) ?>
           </label>
         <?php endforeach; ?>
       </div>
-      <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map. <a href="help.php#map-categories" target="_blank">About categories</a></div>
+      <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map. <a href="help.php#map-categories" target="_blank">About categories</a>
+        <?php if ($selfEdit && array_filter(get_person_categories($pdo), function ($c) { return !empty($c['self_only']); })): ?>
+          <br>Stroke survivor can only be set by you. Ticking it means you agree to us holding that about you; untick it at any time.
+        <?php endif; ?></div>
     </div>
 
     <div class="form-group">

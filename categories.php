@@ -30,6 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE person_categories SET name = ?, pin_colour = ? WHERE category_id = ?')->execute([$name, $col, $id]);
             $log('update', $id, ['name' => $name, 'pin_colour' => $col]);
             set_flash('success', 'Saved ' . $name . '.');
+        } elseif ($do === 'self_only') {
+            $on = !empty($_POST['self_only']) ? 1 : 0;
+            $pdo->prepare('UPDATE person_categories SET self_only = ? WHERE category_id = ?')->execute([$on, $id]);
+            $log('self_only', $id, ['self_only' => $on]);
+            set_flash('success', $on ? 'Only the person can now set this category.' : 'Anyone who can edit an entry can now set this category.');
         } elseif ($do === 'up' || $do === 'down') {
             $rows = $pdo->query('SELECT category_id FROM person_categories ORDER BY sort_order, name')->fetchAll(PDO::FETCH_COLUMN);
             $i = array_search((string)$id, array_map('strval', $rows), true);
@@ -65,7 +70,7 @@ require 'includes/header.php';
   <div class="subtitle"><?= help_link('map-categories') ?> They colour the map pins and filter the people list and map. When someone is in several, the one highest in this list sets their pin colour.</div></div></div>
 <?php show_flash(); ?>
 <div class="table-wrap"><table class="data-table">
-  <thead><tr><th>Order</th><th>Name and colour</th><th>People</th><th></th></tr></thead>
+  <thead><tr><th>Order</th><th>Name and colour</th><th>Who can set it</th><th>People</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($cats as $i => $c): ?>
     <tr>
@@ -80,6 +85,11 @@ require 'includes/header.php';
           <input type="color" name="pin_colour" value="<?= h($c['pin_colour']) ?>" title="Pin colour">
           <input name="name" class="form-control input-inline" value="<?= h($c['name']) ?>" required>
           <button class="btn btn-sm btn-secondary" name="do" value="save">Save</button>
+        </form>
+      </td>
+      <td>
+        <form method="POST" class="inline-form"><?= csrf_field() ?><input type="hidden" name="category_id" value="<?= (int)$c['category_id'] ?>"><input type="hidden" name="do" value="self_only">
+          <label class="checkbox-line" style="margin:0"><input type="checkbox" name="self_only" value="1" <?= !empty($c['self_only']) ? 'checked' : '' ?> onchange="this.form.submit()"> Only the person themselves</label>
         </form>
       </td>
       <td><a href="persons.php?cat=<?= (int)$c['category_id'] ?>"><?= (int)$c['people'] ?></a></td>
