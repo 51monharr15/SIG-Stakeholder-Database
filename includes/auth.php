@@ -285,19 +285,54 @@ function auth_guard(PDO $pdo): void {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         edit_log_begin($pdo, $script, $etype, (int)$eid, $table, $pk, $allowed);
-        // Someone added themselves to a project or organisation: it's live now, and its admins get a to-do item to review it
-        if ($allowed && $selfScope && substr($script, -11) !== '_delete.php' && $selfScope[1] > 0) {
-            $u = current_user();
-            $before = $eid > 0 ? auth_row($pdo, "SELECT * FROM `$table` WHERE `$pk` = ?", (int)$eid) : null;
-            $col = $selfScope[0] === 'organisation' ? 'organisation_id' : 'project_id';
-            register_shutdown_function(function () use ($pdo, $selfScope, $u, $before, $col) {
+        // Someone added, changed or removed their own role: it's live now, and that project's or organisation's admins get a to-do item
+        if ($allowed && $selfScope) {
+            $u        = current_user();
+            $isDelete = substr($script, -11) === '_delete.php';
+            $before   = $eid > 0 ? auth_row($pdo, "SELECT * FROM `$table` WHERE `$pk` = ?", (int)$eid) : null;
+            $kind     = $selfScope[0];
+            $col      = $kind === 'organisation' ? 'organisation_id' : 'project_id';
+            register_shutdown_function(function () use ($pdo, $u, $before, $kind, $col, $table, $pk, $isDelete) {
                 $saved = false;
                 foreach (headers_list() as $hdr) if (stripos($hdr, 'Location:') === 0) $saved = true;
-                if (!$saved || ($before && (int)$before[$col] === (int)$selfScope[1])) return;
-                $nameSql = $selfScope[0] === 'organisation' ? 'SELECT name FROM organisations WHERE organisation_id = ?' : 'SELECT name FROM projects WHERE project_id = ?';
-                $row = auth_row($pdo, $nameSql, (int)$selfScope[1]);
-                todo_add($pdo, 'self_join', user_label($u) . ' added themselves to ' . ($row['name'] ?? 'a ' . $selfScope[0]) . '. Check this connection is right.',
-                         $selfScope[0], (int)$selfScope[1], (int)$u['person_id'], ['role_title' => (string)($_POST['role_title'] ?? '')]);
+                if (!$saved) return;
+                $nameOf = function (int $id) use ($pdo, $kind) {
+                    $r = auth_row($pdo, $kind === 'organisation' ? 'SELECT name FROM organisations WHERE organisation_id = ?' : 'SELECT name FROM projects WHERE project_id = ?', $id);
+                    return $r['name'] ?? 'a ' . $kind;
+                };
+                $who  = user_label($u);
+                $pid  = (int)$u['person_id'];
+                $old  = $before ? (int)$before[$col] : 0;
+                $new  = $isDelete ? 0 : (int)($_POST[$col] ?? 0);
+                $after = null;
+                if (!$isDelete) {
+                    $st = $pdo->prepare("SELECT * FROM `$table` WHERE person_id = ? AND `$col` = ? ORDER BY `$pk` DESC LIMIT 1");
+                    $st->execute([$pid, $new]);
+                    $after = $before ? auth_row($pdo, "SELECT * FROM `$table` WHERE `$pk` = ?", (int)$before[$pk]) : ($st->fetch(PDO::FETCH_ASSOC) ?: null);
+                }
+                $title = function (?array $r) { return $r && trim((string)$r['role_title']) !== '' ? ' (' . $r['role_title'] . ')' : ''; };
+                // Left, or moved away from, the old one
+                if ($old && $old !== $new) {
+                    todo_add($pdo, 'self_leave', $who . ' removed themselves from ' . $nameOf($old) . $title($before) . '.', $kind, $old, $pid, ['before' => $before]);
+                }
+                // Joined, or moved to, a new one
+                if ($new && $old !== $new) {
+                    todo_add($pdo, 'self_join', $who . ' added themselves to ' . $nameOf($new) . $title($after) . '. Check this connection is right.',
+                             $kind, $new, $pid, ['role_title' => (string)($_POST['role_title'] ?? ''), 'role_table' => $table, 'role_id' => $after ? (int)$after[$pk] : 0]);
+                }
+                // Changed their role in the same one
+                if ($old && $old === $new && $after) {
+                    $labels = ['role_title' => 'role', 'start_year' => 'start year', 'end_year' => 'end year', 'email' => 'role email', 'notes' => 'notes'];
+                    $diffs = [];
+                    foreach ($labels as $f => $lbl) {
+                        if (!array_key_exists($f, $after)) continue;
+                        $a = trim((string)($before[$f] ?? '')); $b = trim((string)($after[$f] ?? ''));
+                        if ($a === $b) continue;
+                        $diffs[] = $f === 'notes' ? 'notes changed' : $lbl . ' from "' . ($a === '' ? 'blank' : $a) . '" to "' . ($b === '' ? 'blank' : $b) . '"';
+                    }
+                    if ($diffs) todo_add($pdo, 'self_change', $who . ' changed their role on ' . $nameOf($new) . ': ' . implode('; ', $diffs) . '.',
+                                         $kind, $new, $pid, ['role_table' => $table, 'role_id' => (int)$after[$pk]]);
+                }
             });
         }
     }

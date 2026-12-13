@@ -147,6 +147,14 @@ require 'includes/header.php';
         <br><?= $t['progress_by'] ? '<span class="todo-state todo-progress">In progress</span>' : '<span class="todo-state todo-new">New</span>' ?></td>
       <td><?= h($t['summary']) ?>
         <?php if ($t['person_id'] && $t['full_name']): ?><br><a href="person_detail.php?id=<?= (int)$t['person_id'] ?>"><?= h($t['full_name']) ?></a><?php endif; ?>
+        <?php // A direct link to the role, where it still exists, to change or delete it
+          if (!empty($data['role_table']) && !empty($data['role_id'])) {
+              $isOrgRole = $data['role_table'] === 'person_organisation_roles';
+              $rk = $isOrgRole ? 'person_org_role_id' : 'person_project_role_id';
+              $rt = $isOrgRole ? 'person_organisation_roles' : 'person_project_roles';
+              $st = $pdo->prepare("SELECT 1 FROM $rt WHERE $rk = ?"); $st->execute([(int)$data['role_id']]);
+              if ($st->fetchColumn()) echo ' · <a href="' . ($isOrgRole ? 'person_org_role_form.php' : 'person_project_role_form.php') . '?id=' . (int)$data['role_id'] . '">Open this role</a>';
+          } ?>
         <?php if (!empty($data['note'])): ?><br><span class="cell-meta" style="display:inline">They said: <?= h($data['note']) ?></span><?php endif; ?>
         <?php if (!empty($data['old_email'])): ?><br><span class="cell-meta" style="display:inline">Address on the entry: <?= h($data['old_email']) ?></span><?php endif; ?>
         <?php
