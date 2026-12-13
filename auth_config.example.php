@@ -3,7 +3,7 @@
 return [
     // false = test mode: nothing is refused, would-be refusals are logged and shown as a banner.
     // true  = sign-in rules apply.
-    'enforce'  => false,
+    'enforce'  => true,
 
     'base_url' => 'https://stroke.logicalmodel.net/stakeholders',
 
