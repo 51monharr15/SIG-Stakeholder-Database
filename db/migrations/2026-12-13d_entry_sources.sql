@@ -12,3 +12,6 @@ INSERT INTO `entity_sources` (`entity_type`, `entity_id`, `source_id`)
 SELECT 'person', p.person_id, (SELECT MIN(source_id) FROM `sources` WHERE `citation` = 'A search of institutions\' records on the internet')
 FROM `persons` p
 WHERE NOT EXISTS (SELECT 1 FROM `entity_sources` e WHERE e.entity_type = 'person' AND e.entity_id = p.person_id);
+
+-- Plainer wording for the source given to everyone already in the register
+UPDATE `sources` SET `citation` = 'Public information found online, such as institution staff pages and published papers' WHERE `citation` = 'A search of institutions'' records on the internet';

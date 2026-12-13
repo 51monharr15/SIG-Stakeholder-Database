@@ -152,6 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $person['longitude'],
             ]);
             $savedId = (int)$pdo->lastInsertId();
+            add_person_source($pdo, $savedId, source_public(), 'Public sources');
             $msg = 'Person added.';
         }
 

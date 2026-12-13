@@ -89,6 +89,7 @@ switch ($action) {
         $pdo->prepare('INSERT INTO persons (full_name, sort_as, orcid, email, created_by_user_id) VALUES (?, ?, ?, ?, ?)')
             ->execute([$name, name_sort_key($name), $myOrcid ?: null, $myEmail, $me['user_id']]);
         $newPid = (int)$pdo->lastInsertId();
+        add_person_source($pdo, $newPid, source_self(), 'Signed up');
         $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$newPid, $me['user_id']]);
         record_claim($pdo, $newPid, (int)$me['user_id'], 'created own entry', sender_email($pdo, $me));
         $log('create_my_entry', 'person', $newPid, ['full_name' => $name]);

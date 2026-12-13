@@ -674,3 +674,15 @@ function funding_years($start, $end): string {
     if ($s !== '') return 'from ' . $s;
     return $e !== '' ? 'to ' . $e : '';
 }
+
+/** Record how an entry started: finds or creates the source, then links it. */
+function add_person_source(PDO $pdo, int $personId, string $citation, string $type): void {
+    $st = $pdo->prepare('SELECT source_id FROM sources WHERE citation = ? LIMIT 1'); $st->execute([$citation]);
+    $sid = (int)$st->fetchColumn();
+    if (!$sid) { $pdo->prepare('INSERT INTO sources (citation, source_type) VALUES (?, ?)')->execute([$citation, $type]); $sid = (int)$pdo->lastInsertId(); }
+    $pdo->prepare("INSERT INTO entity_sources (entity_type, entity_id, source_id) SELECT 'person', ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM entity_sources WHERE entity_type = 'person' AND entity_id = ? AND source_id = ?)")
+        ->execute([$personId, $sid, $personId, $sid]);
+}
+function source_public(): string { return 'Public information found online, such as institution staff pages and published papers'; }
+function source_self(): string   { return 'Provided by the person when they signed up'; }
+
