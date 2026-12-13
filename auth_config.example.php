@@ -28,4 +28,8 @@ return [
         'from_name'   => 'Stroke Ecosystem stakeholders',
         'from_email'  => '',   // blank = use SIG_email_util's from address
     ],
+
+    // Site password checked by PHP instead of the web server, so people with a claimed entry can skip it.
+    // Leave out to keep the web server's password. To switch over, fill this in and use .htaccess.php-password.
+    // 'site_password' => ['file' => '/home/logicalm/stroke/stakeholders/.htpasswd', 'realm' => 'shs'],
 ];

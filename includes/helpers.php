@@ -563,7 +563,7 @@ function photo_url(?string $file): ?string {
     if (!$file) return null;
     $path = photo_dir() . '/' . $file;
     $v = is_file($path) ? filemtime($path) : 0;
-    return '/stakeholders/uploads/photos/' . rawurlencode($file) . '?v=' . $v;
+    return '/stakeholders/photo.php?f=' . rawurlencode($file) . '&v=' . $v;
 }
 
 function initials(string $name): string {
@@ -645,7 +645,9 @@ function fill_missing_sort_keys(PDO $pdo): void {
 
 /* ===== Sign-in and permissions (added 2026-12-12) ===== */
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/sitepass.php';
 if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {
+    site_password_gate();
     auth_guard($pdo);
     // Viewing pages: hide edit links and delete buttons the viewer can't use
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && auth_enforced()) {
