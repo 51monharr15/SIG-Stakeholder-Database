@@ -64,6 +64,13 @@ $sql = "SELECT t.*, p.full_name, COALESCE(rp.full_name, ru.display_name) AS rais
 $open = $pdo->prepare($sql . 't.done_at IS NULL ORDER BY t.todo_id');
 $open->execute($args);
 $open = $open->fetchAll(PDO::FETCH_ASSOC);
+// Done recently: newest first, 10 at a time; "Show 10 more" adds the next 10 older ones
+$showDone = max(10, min(10000, (int)($_GET['done'] ?? 10)));
+$done = $pdo->prepare($sql . 't.done_at IS NOT NULL ORDER BY t.done_at DESC, t.todo_id DESC LIMIT ' . ($showDone + 1));
+$done->execute($args);
+$done = $done->fetchAll(PDO::FETCH_ASSOC);
+$moreDone = count($done) > $showDone;
+$done = array_slice($done, 0, $showDone);
 
 $buttons = [
     'email_changed' => ['approve' => 'Approve and send the claim link', 'reject' => 'Turn down'],
@@ -115,5 +122,18 @@ require 'includes/header.php';
 </table></div>
 <?php endif; ?>
 
-<p class="field-hint">Items you deal with leave this list. What was done, and by whom, is kept in the change log.</p>
+<?php if ($done): ?>
+<div class="rel-section" id="done">
+  <h2><span>Done recently</span></h2>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Done</th><th>What</th><th>Outcome</th><th>By</th></tr></thead>
+    <tbody>
+    <?php foreach ($done as $t): ?>
+      <tr><td><?= h(substr($t['done_at'], 0, 16)) ?></td><td><?= h($t['summary']) ?></td><td><?= h($t['outcome']) ?></td><td><?= h($t['done_name'] ?? '') ?></td></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php if ($moreDone): ?><p><a class="btn btn-sm btn-secondary" href="todo.php?done=<?= $showDone + 10 ?>#done">Show 10 more</a></p><?php endif; ?>
+</div>
+<?php endif; ?>
 <?php require 'includes/footer.php'; ?>
