@@ -22,16 +22,16 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <a href="/stakeholders/frameworks.php">Frameworks</a>
   <a href="/stakeholders/domains.php">Domains</a>
   <a href="/stakeholders/funding_schemes.php">Funding</a>
-  <a href="/stakeholders/map.php">Map</a>
-  <a href="/stakeholders/help.php">Help</a>
-  <a href="https://stroke.logicalmodel.net/flarum" target="_blank">Community</a>
+  <a href="/stakeholders/map.php" title="People and organisations on a map">Map</a>
+  <a href="/stakeholders/help.php" title="How this database works">Help</a>
+  <a href="https://stroke.logicalmodel.net/flarum" target="_blank" title="The stroke community forum, in a new tab">Community</a>
   <span class="nav-user">
     <?php $navUser = function_exists('current_user') ? current_user() : null; ?>
     <?php if ($navUser): ?>
       <a href="/stakeholders/account.php"><?= htmlspecialchars(user_label($navUser)) ?></a>
       <?php $navTodo = (function_exists('todo_open_count') && isset($pdo)) ? todo_open_count($pdo) : 0; ?>
       <?php if ($navTodo > 0): ?><a href="/stakeholders/todo.php" class="nav-badge-link" title="Items waiting for an admin">To-do <span class="nav-badge"><?= $navTodo ?></span></a><?php endif; ?>
-      <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php">Admins</a><?php endif; ?>
+      <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php" title="Tools for superadmins">Admins</a><?php endif; ?>
       <a href="/stakeholders/logout.php">Sign out</a>
     <?php else: ?>
       <a href="/stakeholders/login.php">Sign in</a>

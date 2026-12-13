@@ -92,7 +92,7 @@ require 'includes/header.php';
             <?= (!empty($r['org_name']) || !empty($r['town'])) ? ' · ' : '' ?><span class="nowrap"><?= (int)$r['links'] ?> link<?= $r['links'] == 1 ? '' : 's' ?></span><?= $r['claimed'] ? ' · claimed' : '' ?></span></td>
         <td class="nowrap"><?php if ($i === 0): ?><strong>Kept</strong>
             <?php elseif (in_array((int)$r['person_id'], $leftIds, true)): ?>Differences to decide
-              <a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a>
+              <a class="btn btn-sm btn-secondary" title="Open the two entries side by side and choose what to keep" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a>
             <?php else: ?>Will be merged or deleted<?php endif; ?></td>
       </tr>
       <?php endforeach; ?>
@@ -134,7 +134,7 @@ if ($done): ?>
             <?= (!empty($o['town']) || !empty($o['country'])) ? ' · ' : '' ?><span class="nowrap"><?= (int)$o['links'] ?> link<?= $o['links'] == 1 ? '' : 's' ?></span></span></td>
         <td class="nowrap"><?php if ($i === 0): ?><strong>Kept</strong>
             <?php elseif (in_array((int)$o['organisation_id'], $leftIds, true)): ?>Differences to decide
-              <a class="btn btn-sm btn-secondary" href="org_merge.php?keep=<?= (int)$keep['organisation_id'] ?>&amp;remove=<?= (int)$o['organisation_id'] ?>">Decide the differences</a>
+              <a class="btn btn-sm btn-secondary" title="Open the two entries side by side and choose what to keep" href="org_merge.php?keep=<?= (int)$keep['organisation_id'] ?>&amp;remove=<?= (int)$o['organisation_id'] ?>">Decide the differences</a>
             <?php else: ?>Will be merged or deleted<?php endif; ?></td>
       </tr>
       <?php endforeach; ?>

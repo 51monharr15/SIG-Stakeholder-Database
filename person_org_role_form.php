@@ -216,7 +216,7 @@ require 'includes/header.php';
         </div>
 
         <div class="form-group">
-            <label for="role_title">Role title</label>
+            <label for="role_title" title="The job title or role, in the person's own words">Role title</label>
             <input type="text"
                    name="role_title"
                    id="role_title"
@@ -247,13 +247,13 @@ require 'includes/header.php';
         </div>
 
         <div class="form-group">
-            <label for="email">Email for this role</label>
+            <label for="email" title="A work address for this role only. Shown only to the person and the organisation's admins">Email for this role</label>
             <input type="email" name="email" id="email" class="form-control input-email" value="<?= h($role['email'] ?? '') ?>" placeholder="Optional, for example a work address">
             <div class="field-hint">Only if it differs from their main email. Seen only by them and this organisation's admins. <a href="help.php#contact-details" target="_blank">Who sees emails</a></div>
         </div>
 
         <div class="form-group">
-            <label for="notes">Notes</label>
+            <label for="notes" title="Anything useful about this role">Notes</label>
             <textarea name="notes"
                       id="notes"
                       rows="4"

@@ -163,21 +163,21 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="acronym">Acronym</label>
+      <label for="acronym" title="The short name the project is known by, if it has one">Acronym</label>
       <input type="text" id="acronym" name="acronym"
              value="<?= h($project['acronym']) ?>"
              class="form-control">
     </div>
 
     <div class="form-group">
-      <label for="project_type">Project Type</label>
+      <label for="project_type" title="What kind of project it is, for example research study or service">Project Type</label>
       <input type="text" id="project_type" name="project_type"
              value="<?= h($project['project_type']) ?>"
              class="form-control">
     </div>
 
     <div class="form-group">
-      <label for="lead_org_id">Lead Organisation</label>
+      <label for="lead_org_id" title="The organisation that leads this project">Lead Organisation</label>
       <select id="lead_org_id" name="lead_org_id" class="form-control">
         <option value="">Select organisation…</option>
         <?php foreach ($orgs as $o): ?>
@@ -211,28 +211,28 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="start_year">Start Year</label>
+      <label for="start_year" title="Leave blank if not known">Start Year</label>
       <input type="text" id="start_year" name="start_year"
              value="<?= h($project['start_year']) ?>"
              class="form-control" placeholder="e.g. 2020">
     </div>
 
     <div class="form-group">
-      <label for="end_year">End Year</label>
+      <label for="end_year" title="Leave blank if not known or still running">End Year</label>
       <input type="text" id="end_year" name="end_year"
              value="<?= h($project['end_year']) ?>"
              class="form-control" placeholder="e.g. 2024">
     </div>
 
     <div class="form-group">
-      <label for="url">Website URL</label>
+      <label for="url" title="The project's own web address">Website URL</label>
       <input type="url" id="url" name="url"
              value="<?= h($project['url']) ?>"
              class="form-control" placeholder="https://www.uni.edu/project">
     </div>
 
     <div class="form-group">
-      <label for="description">Description</label>
+      <label for="description" title="What the project does, in a sentence or two">Description</label>
       <textarea id="description" name="description" rows="6"
                 class="form-control"><?= h($project['description']) ?></textarea>
     </div>

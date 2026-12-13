@@ -391,14 +391,19 @@ function send_claim_link(PDO $pdo, array $p, string $to, bool $typed): bool {
     $pdo->prepare('INSERT INTO user_invites (token_hash, person_id, created_by, expires_at, sent_to, typed_email) VALUES (?,?,?, NOW() + INTERVAL 30 DAY, ?, ?)')
         ->execute([hash('sha256', $token), (int)$p['person_id'], current_user_id() ?: null, $to, $typed ? 1 : 0]);
     $link = auth_url('invite.php?t=' . $token);
+    $srcSt = $pdo->prepare("SELECT s.citation, es.notes FROM entity_sources es JOIN sources s ON s.source_id = es.source_id WHERE es.entity_type = 'person' AND es.entity_id = ? ORDER BY es.entity_source_id");
+    $srcSt->execute([(int)$p['person_id']]);
+    $srcText = implode('; ', array_map(fn($r) => $r['citation'] . ($r['notes'] ? ' (' . $r['notes'] . ')' : ''), $srcSt->fetchAll(PDO::FETCH_ASSOC)));
     $text = "Hello " . $p['full_name'] . ",\n\n"
-          . "The Stroke Ecosystem Stakeholder Database, a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA), has an entry for you. Someone has asked for this link to be sent to you so that you can claim the entry and keep it up to date.\n\n"
-          . "To claim it, open this link and sign in any way you like (an email link, ORCID or LinkedIn):\n\n$link\n\n"
+          . "The Stroke Ecosystem Stakeholder Database, a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA), lists you. It is a who's who of people connected with stroke research and peer support.\n\n"
+          . ($srcText !== '' ? "Where your details came from: $srcText.\n\n" : '')
+          . "You can claim your entry, correct it or turn off messages at any time. To claim it, open this link and sign in any way you like (an email link, ORCID or LinkedIn):\n\n$link\n\n"
           . "The link works once and lasts 30 days. A five-minute guide: " . auth_url('start.php') . "\n\n"
-          . "If this wasn't you, or you're not interested, ignore this email. Nothing changes.\n\n"
-          . "This register lists people professionally or otherwise involved in stroke. Some entries were started from publicly available sources, for example university staff pages and published papers. "
-          . "If you'd rather not be listed, you can ask to be removed: " . auth_url('forget.php?person_id=' . (int)$p['person_id']) . "\n";
-    return send_email($to, 'Your entry in the Stroke Ecosystem Stakeholder Database', $text);
+          . "If you would rather not be listed, you can ask to be removed: " . auth_url('forget.php?person_id=' . (int)$p['person_id']) . "\n\n"
+          . "If you are not interested, ignore this email. Nothing changes.\n";
+    $ok = send_email($to, 'Your entry in the Stroke Ecosystem Stakeholder Database', $text);
+    if ($ok && !$typed) $pdo->prepare('UPDATE persons SET informed_at = NOW() WHERE person_id = ? AND informed_at IS NULL')->execute([(int)$p['person_id']]);
+    return $ok;
 }
 
 /** Addresses on an entry (main and role addresses) that the signed-in user has proved are theirs. */
@@ -450,4 +455,17 @@ function person_is_bare(PDO $pdo, int $pid): bool {
                        + (SELECT COUNT(*) FROM entity_sources WHERE entity_type = 'person' AND entity_id = ?)");
     $st->execute([$pid, $pid, $pid, $pid, $pid]);
     return (int)$st->fetchColumn() === 0;
+}
+
+/** People with an email address who have not yet been told they are listed. */
+function people_not_told(PDO $pdo): int {
+    return (int)$pdo->query("SELECT COUNT(*) FROM persons WHERE informed_at IS NULL AND email IS NOT NULL AND TRIM(email) <> ''")->fetchColumn();
+}
+
+/** Tell up to $limit people they are listed. Returns how many were sent. */
+function tell_people_listed(PDO $pdo, int $limit = 20): int {
+    $rows = $pdo->query("SELECT person_id, full_name, email FROM persons WHERE informed_at IS NULL AND email IS NOT NULL AND TRIM(email) <> '' ORDER BY person_id LIMIT " . (int)$limit)->fetchAll(PDO::FETCH_ASSOC);
+    $sent = 0;
+    foreach ($rows as $r) { if (send_claim_link($pdo, $r, trim($r['email']), false)) $sent++; }
+    return $sent;
 }

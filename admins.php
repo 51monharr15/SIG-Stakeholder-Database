@@ -71,7 +71,24 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
                        ORDER BY m.message_id DESC')->fetchAll(PDO::FETCH_ASSOC);
 $msgsTotal = count($msgs); $msgs = array_slice($msgs, 0, more_limit('msgs'));
 ?>
-<p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="duplicates.php">Possible duplicates</a> <a class="btn btn-sm btn-secondary" href="categories.php">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php">To-do list</a> <a class="btn btn-sm btn-secondary" href="group_names.php">Sender names</a></p>
+<?php
+$gDays = max(1, min(3650, (int)($_GET['days'] ?? 90)));
+$gAdded = (int)$pdo->query("SELECT COUNT(*) FROM entity_sources WHERE entity_type = 'person' AND notes LIKE 'Added by %' AND created_at >= NOW() - INTERVAL $gDays DAY")->fetchColumn();
+$gInvited = (int)$pdo->query("SELECT COUNT(*) FROM user_invites WHERE created_by IS NOT NULL AND used_at IS NOT NULL AND used_at >= NOW() - INTERVAL $gDays DAY")->fetchColumn();
+$gMembers = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$gR = $gMembers > 0 ? round(($gAdded + $gInvited) / $gMembers, 2) : null;
+$notTold = people_not_told($pdo);
+?>
+<div class="card" id="growth"><div class="card-header">Community growth (R number)</div><div class="card-body">
+  <form method="GET" class="search-bar"><span>In the last</span> <input type="number" name="days" value="<?= $gDays ?>" min="1" max="3650" style="width:5em"> <span>days</span> <button class="btn btn-sm btn-secondary">Show</button></form>
+  <p><strong>R = <?= $gR === null ? 'not available' : h(number_format($gR, 2)) ?></strong> <?= $gR !== null && $gR > 1 ? '(growing)' : ($gR !== null ? '(not growing yet)' : '') ?></p>
+  <p class="field-hint"><?= $gAdded ?> people added by members and <?= $gInvited ?> who joined on a member's invitation, shared across <?= $gMembers ?> members. Above 1 means each member brings in more than one new person on average.</p>
+</div></div>
+<div class="card" id="tell"><div class="card-header">Telling people they are listed</div><div class="card-body">
+  <p><?= $notTold ?> <?= $notTold === 1 ? 'person has' : 'people have' ?> an email address on their entry and have not yet been told they are listed.</p>
+  <?php if ($notTold): ?><form method="POST" action="admin_action.php"><?= csrf_field() ?><input type="hidden" name="action" value="notify_listed"><input type="hidden" name="back" value="admins.php#tell"><button class="btn btn-sm btn-secondary" title="Emails up to 20 people at a time, telling them they are listed, where their details came from, and how to claim, correct or remove their entry">Tell the next 20</button></form><?php endif; ?>
+</div></div>
+<p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="duplicates.php" title="Entries that look like the same person or organisation, to tidy or merge">Possible duplicates</a> <a class="btn btn-sm btn-secondary" href="categories.php" title="The categories people can be placed in">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php" title="Test that the web addresses on entries still work">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php" title="Requests waiting for an admin to decide">To-do list</a> <a class="btn btn-sm btn-secondary" href="group_names.php" title="The group name used in the agreement and in emails the site sends">Sender names</a></p>
 
 <div class="rel-section" id="claims">
   <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= $claimsTotal ?></span></h2>

@@ -182,20 +182,20 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="role_title">Role title</label>
+      <label for="role_title" title="The role on the project, in the person's own words">Role title</label>
       <input type="text" id="role_title" name="role_title"
              class="form-control"
              value="<?= h($role['role_title'] ?? '') ?>">
     </div>
 
     <div class="form-group">
-      <label for="email">Email for this role</label>
+      <label for="email" title="A work address for this role only. Shown only to the person and the project's admins">Email for this role</label>
       <input type="email" id="email" name="email" class="form-control input-email" value="<?= h($role['email'] ?? '') ?>" placeholder="Optional, for example a work address">
       <div class="field-hint">Only if it differs from their main email. Seen only by them and this project's admins. <a href="help.php#contact-details" target="_blank">Who sees emails</a></div>
     </div>
 
     <div class="form-group">
-      <label for="notes">Notes</label>
+      <label for="notes" title="Anything useful about this role">Notes</label>
       <textarea id="notes" name="notes" rows="4" class="form-control"><?= h($role['notes'] ?? '') ?></textarea>
     </div>
 

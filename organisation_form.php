@@ -178,7 +178,7 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="org_type">Organisation Type</label>
+      <label for="org_type" title="What kind of organisation it is, for example university, charity or company">Organisation Type</label>
 
       <select id="org_type" name="org_type" class="form-control"
               onchange="if(this.value==='__other__'){document.getElementById('org_type_other_wrap').style.display='block';document.getElementById('org_type_other').focus();}else{document.getElementById('org_type_other_wrap').style.display='none';}">
@@ -199,13 +199,13 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="country">Country</label>
+      <label for="country" title="Choose from the list">Country</label>
 
   <select id="country" name="country" class="form-control"><?= country_options((string)$organisation['country']) ?></select>
     </div>
 
     <div class="form-group">
-      <label for="town">Town</label>
+      <label for="town" title="Used to place it on the map">Town</label>
       <input type="text" id="town" name="town"
              value="<?= h($organisation['town'] ?? '') ?>"
              class="form-control" placeholder="Town, for example London">
@@ -217,7 +217,7 @@ require 'includes/header.php';
 
     <div class="form-row form-row-email-phone">
       <div class="form-group">
-        <label for="email">Email</label>
+        <label for="email" title="A general address for the organisation">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($organisation['email'] ?? '') ?>"
                class="form-control input-email" placeholder="contact@inst.ac.uk">
@@ -237,14 +237,14 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="website">Website</label>
+      <label for="website" title="The organisation's main web address">Website</label>
       <input type="url" id="website" name="website"
              value="<?= h($organisation['website']) ?>"
              class="form-control" placeholder="https://www.inst.ac.uk">
     </div>
 
     <div class="form-group">
-      <label for="notes">Notes</label>
+      <label for="notes" title="Anything useful that has no box of its own">Notes</label>
       <textarea id="notes" name="notes" rows="6"
                 class="form-control"><?= h($organisation['notes']) ?></textarea>
     </div>

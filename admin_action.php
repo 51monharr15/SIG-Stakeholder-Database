@@ -67,6 +67,13 @@ switch ($action) {
         set_flash('success', $on ? 'Other users can now message you.' : 'Messages from other users are now off.');
         break;
 
+    case 'notify_listed':
+        if (!is_superadmin($me)) $deny('Only superadmins can do that.');
+        $n = tell_people_listed($pdo, 20);
+        $log('notify_listed', null, 0, ['sent' => $n]);
+        set_flash('success', 'Sent to ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '. ' . people_not_told($pdo) . ' still to tell.');
+        break;
+
     case 'withdraw_agreement':
         $pdo->prepare('UPDATE users SET agreed_at = NULL WHERE user_id = ?')->execute([(int)$me['user_id']]);
         $log('withdraw_agreement', 'user', (int)$me['user_id'], []);
@@ -90,6 +97,7 @@ switch ($action) {
             ->execute([$name, name_sort_key($name), $myOrcid ?: null, $myEmail, $me['user_id']]);
         $newPid = (int)$pdo->lastInsertId();
         add_person_source($pdo, $newPid, source_self(), 'Signed up');
+        $pdo->prepare('UPDATE persons SET informed_at = NOW() WHERE person_id = ?')->execute([$newPid]);
         $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$newPid, $me['user_id']]);
         record_claim($pdo, $newPid, (int)$me['user_id'], 'created own entry', sender_email($pdo, $me));
         $log('create_my_entry', 'person', $newPid, ['full_name' => $name]);

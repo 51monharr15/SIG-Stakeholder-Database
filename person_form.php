@@ -153,6 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $savedId = (int)$pdo->lastInsertId();
             add_person_source($pdo, $savedId, source_public(), 'Public sources', current_user() ? 'Added by ' . user_label(current_user()) : null);
+            if (trim((string)$person['email']) !== '') { try { send_claim_link($pdo, ['person_id' => $savedId, 'full_name' => $person['full_name']], trim((string)$person['email']), false); } catch (Throwable $e) { /* emailing is best effort */ } }
             $msg = 'Person added.';
         }
 
@@ -226,13 +227,13 @@ require 'includes/header.php';
 
     <div class="form-row">
       <div class="form-group">
-        <label for="title_before">Title before the name</label>
+        <label for="title_before" title="For example Dr or Professor">Title before the name</label>
         <input type="text" id="title_before" name="title_before" value="<?= h($person['title_before']) ?>" class="form-control" maxlength="100"
                title="For example: Dame Professor, Dr, Rev">
         <div class="field-hint">For example Dame Professor, Dr.</div>
       </div>
       <div class="form-group">
-        <label for="title_after">Qualifications and honours after the name</label>
+        <label for="title_after" title="For example PhD or OBE">Qualifications and honours after the name</label>
         <input type="text" id="title_after" name="title_after" value="<?= h($person['title_after']) ?>" class="form-control" maxlength="150"
                title="For example: OC, PhD, FRCP">
         <div class="field-hint">For example OC, PhD.</div>
@@ -241,13 +242,13 @@ require 'includes/header.php';
 
     <div class="form-row">
       <div class="form-group">
-        <label for="preferred_name">Preferred name</label>
+        <label for="preferred_name" title="The name this person likes to be called">Preferred name</label>
         <input type="text" id="preferred_name" name="preferred_name"
                value="<?= h($person['preferred_name'] ?? '') ?>"
                class="form-control" placeholder="What they like to be called, for example Fred">
       </div>
       <div class="form-group">
-        <label for="sort_as">Sort as <?= help_link('names') ?></label>
+        <label for="sort_as" title="How this person is placed in alphabetical lists, for example Smith, Ann">Sort as <?= help_link('names') ?></label>
         <input type="text" id="sort_as" name="sort_as"
                value="<?= h($person['sort_as'] ?? '') ?>"
                class="form-control" placeholder="<?= h(name_sort_key((string)$person['full_name']) ?: 'For example Wijck, Frederike van') ?>">
@@ -256,7 +257,7 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="orcid">ORCID iD</label>
+      <label for="orcid" title="The researcher identifier from orcid.org: 16 digits in four groups">ORCID iD</label>
       <input type="text" id="orcid" name="orcid"
              value="<?= h($person['orcid'] ?? '') ?>"
              class="form-control input-orcid" placeholder="9999-9999-9999-9999"
@@ -284,12 +285,12 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="country">Country</label>
+      <label for="country" title="Choose from the list">Country</label>
       <select id="country" name="country" class="form-control"><?= country_options((string)$person['country']) ?></select>
     </div>
 
     <div class="form-group">
-      <label for="town">Town</label>
+      <label for="town" title="Used to place them on the map. Never a home address">Town</label>
       <input type="text" id="town" name="town"
              value="<?= h($person['town'] ?? '') ?>"
              class="form-control" placeholder="Town, for example London">
@@ -306,13 +307,13 @@ require 'includes/header.php';
 
     <div class="form-row form-row-email-phone">
       <div class="form-group">
-        <label for="email">Email</label>
+        <label for="email" title="Shown only to the person, admins of their organisations and projects, and superadmins">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($person['email'] ?? '') ?>"
                class="form-control input-email" placeholder="name@uni.edu">
       </div>
       <div class="form-group">
-        <label for="phone">Phone</label>
+        <label for="phone" title="Shown only to the person, admins of their organisations and projects, and superadmins">Phone</label>
         <input type="text" id="phone" name="phone"
                value="<?= h($person['phone'] ?? '') ?>"
                class="form-control input-phone" placeholder="+44 …">
@@ -320,13 +321,13 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="address">Address</label>
+      <label for="address" title="Shown only to the person, admins of their organisations and projects, and superadmins">Address</label>
       <textarea id="address" name="address" rows="3"
                 class="form-control"><?= h($person['address'] ?? '') ?></textarea>
     </div>
 
     <div class="form-group">
-      <label for="photo">Photo</label>
+      <label for="photo" title="Only with the person's agreement">Photo</label>
       <div class="photo-row">
         <span id="photo_preview"><?= person_avatar(array_merge($person, ['full_name' => $person['full_name'] !== '' ? $person['full_name'] : '?']), 72) ?></span>
         <div>
@@ -342,7 +343,7 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="notes">Notes</label>
+      <label for="notes" title="Anything useful that has no box of its own">Notes</label>
       <textarea id="notes" name="notes" rows="6"
                 class="form-control"><?= h($person['notes']) ?></textarea>
     </div>

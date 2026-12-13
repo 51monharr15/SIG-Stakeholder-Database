@@ -207,11 +207,11 @@ require 'includes/header.php';
 
     <div class="form-row">
       <div class="form-group">
-       <label for="start_year">Start year</label>
+       <label for="start_year" title="Optional. The first year the funding applies">Start year</label>
         <input type="number" id="start_year" name="start_year" value="<?= h($record['start_year'] ?? '') ?>" min="1900" max="2100" placeholder="leave blank if unknown" title="The year the funding began. Optional.">
       </div>
       <div class="form-group">
-       <label for="end_year">End year</label>
+       <label for="end_year" title="Optional. The last year the funding applies">End year</label>
         <input type="number" id="end_year" name="end_year" value="<?= h($record['end_year'] ?? '') ?>" min="1900" max="2100" placeholder="leave blank if unknown or continuing" title="The year the funding ended. Optional.">
       </div>
     </div>
