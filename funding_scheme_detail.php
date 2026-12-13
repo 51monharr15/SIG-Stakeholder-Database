@@ -19,7 +19,7 @@ $stmt = $pdo->prepare('
     SELECT pf.project_funding_id,
            p.project_id, p.name AS projname, p.project_type,
            p.start_year, p.end_year, p.acronym,
-           pf.amount_currency, pf.amount_value, pf.notes
+           pf.amount_currency, pf.amount_value, pf.notes, pf.start_year AS f_start, pf.end_year AS f_end
     FROM project_funding pf
     JOIN projects p ON pf.project_id = p.project_id
     WHERE pf.funding_scheme_id = ?
@@ -105,6 +105,7 @@ require 'includes/header.php';
             <?php else: ?>
               <span style="color:var(--muted)">not recorded</span>
             <?php endif; ?>
+            <?php $fy = funding_years($p['f_start'] ?? null, $p['f_end'] ?? null); if ($fy !== ''): ?><br><small style="color:var(--muted)">Funded <?= h($fy) ?></small><?php endif; ?>
           </td>
           <td style="font-size:.82rem;color:var(--muted)"><?= h($p['notes'] ?? '') ?></td>
           <td class="actions">

@@ -12,6 +12,8 @@ $record  = [
     'funding_scheme_id'=> $schemeid,
     'amount_currency'  => 'GBP',
     'amount_value'     => '',
+    'start_year'       => '',
+    'end_year'         => '',
     'notes'            => '',
 ];
 $editing = false;
@@ -36,6 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount_currency   = trim($_POST['amount_currency']        ?? '');
     $amount_value      = trim($_POST['amount_value']           ?? '');
     $notes             = trim($_POST['notes']                  ?? '');
+    $start_year        = trim($_POST['start_year']             ?? '');
+    $end_year          = trim($_POST['end_year']               ?? '');
+    foreach (['start_year' => 'Start year', 'end_year' => 'End year'] as $k => $lbl) {
+        $v = $$k;
+        if ($v !== '' && (!ctype_digit($v) || (int)$v < 1900 || (int)$v > 2100)) $errors[] = $lbl . ' should be a year such as 2024, or left blank.';
+    }
+    if ($start_year !== '' && $end_year !== '' && (int)$end_year < (int)$start_year) $errors[] = 'The end year is before the start year.';
 
     if (!$project_id)        $errors[] = 'Please select a project.';
     if (!$funding_scheme_id) $errors[] = 'Please select a funding scheme.';
@@ -47,12 +56,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $amount_currency                    ?: null,
             $amount_value !== '' ? (float)$amount_value : null,
             $notes                              ?: null,
+            $start_year !== '' ? (int)$start_year : null,
+            $end_year   !== '' ? (int)$end_year   : null,
         ];
         if ($editing) {
             $stmt = $pdo->prepare('
                 UPDATE project_funding
                 SET project_id=?, funding_scheme_id=?,
-                    amount_currency=?, amount_value=?, notes=?
+                    amount_currency=?, amount_value=?, notes=?, start_year=?, end_year=?
                 WHERE project_funding_id=?');
             $stmt->execute([...$vals, $id]);
             set_flash('success', 'Funding record updated.');
@@ -60,8 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare('
                 INSERT INTO project_funding
                     (project_id, funding_scheme_id,
-                     amount_currency, amount_value, notes)
-                VALUES (?,?,?,?,?)');
+                     amount_currency, amount_value, notes, start_year, end_year)
+                VALUES (?,?,?,?,?,?,?)');
             $stmt->execute($vals);
             set_flash('success', 'Funding record added.');
         }
@@ -76,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $record = compact(
         'project_id','funding_scheme_id',
-        'amount_currency','amount_value','notes'
+        'amount_currency','amount_value','notes','start_year','end_year'
     );
 }
 
@@ -191,6 +202,17 @@ require 'includes/header.php';
                value="<?= h($record['amount_value'] ?? '') ?>"
                min="0" step="0.01"
                placeholder="leave blank if unknown">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+       <label for="start_year">Start year</label>
+        <input type="number" id="start_year" name="start_year" value="<?= h($record['start_year'] ?? '') ?>" min="1900" max="2100" placeholder="leave blank if unknown" title="The year the funding began. Optional.">
+      </div>
+      <div class="form-group">
+       <label for="end_year">End year</label>
+        <input type="number" id="end_year" name="end_year" value="<?= h($record['end_year'] ?? '') ?>" min="1900" max="2100" placeholder="leave blank if unknown or continuing" title="The year the funding ended. Optional.">
       </div>
     </div>
 

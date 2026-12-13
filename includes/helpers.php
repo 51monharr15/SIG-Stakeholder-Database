@@ -666,3 +666,11 @@ function person_title_name(array $p): string {
     $b = trim((string)($p['title_before'] ?? '')); $a = trim((string)($p['title_after'] ?? ''));
     return trim($b . ' ' . (string)$p['full_name']) . ($a !== '' ? ', ' . $a : '');
 }
+
+/** "2021 to 2024", "from 2021", "to 2024", or "" when neither year is known. */
+function funding_years($start, $end): string {
+    $s = $start ? (string)(int)$start : ''; $e = $end ? (string)(int)$end : '';
+    if ($s !== '' && $e !== '') return $s . ' to ' . $e;
+    if ($s !== '') return 'from ' . $s;
+    return $e !== '' ? 'to ' . $e : '';
+}

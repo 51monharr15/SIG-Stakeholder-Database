@@ -22,7 +22,7 @@ $peopleroles = $stmt->fetchAll();
 $stmt = $pdo->prepare('
     SELECT pf.project_funding_id,
            fs.funding_scheme_id, fs.name AS schemename, fs.url,
-           pf.amount_currency, pf.amount_value, pf.notes,
+           pf.amount_currency, pf.amount_value, pf.notes, pf.start_year, pf.end_year,
            o.name AS fundername, o.organisation_id AS funderid
     FROM project_funding pf
     JOIN funding_schemes fs ON pf.funding_scheme_id = fs.funding_scheme_id
@@ -216,9 +216,10 @@ require 'includes/header.php';
           <td>
             <?php if ($f['amount_value']): ?>
               <?= h($f['amount_currency'] ?? '') ?> <?= number_format($f['amount_value'], 0) ?>
-            <?php else: ?>
+            <?php elseif (funding_years($f['start_year'] ?? null, $f['end_year'] ?? null) === ''): ?>
               <span class="cell-empty">—</span>
             <?php endif; ?>
+            <?php $fy = funding_years($f['start_year'] ?? null, $f['end_year'] ?? null); if ($fy !== ''): ?><br><small style="color:var(--muted)"><?= h($fy) ?></small><?php endif; ?>
           </td>
           <td style="font-size:.82rem;color:var(--muted)"><?= h($f['notes'] ?? '') ?></td>
           <td class="actions">
