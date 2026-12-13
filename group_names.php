@@ -21,6 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $short = trim((string)($_POST['short'] ?? '')); $full = trim((string)($_POST['full'] ?? ''));
         if ($short === '' || $full === '') set_flash('danger', 'Give both a short name and a full name.');
         else { $list[] = ['short' => mb_substr($short, 0, 40), 'full' => mb_substr($full, 0, 150)]; save_setting($pdo, 'group_names', json_encode($list), $uid); save_setting($pdo, 'group_name_current', (string)$cur, $uid); set_flash('success', 'Added.'); }
+    } elseif ($act === 'edit') {
+        $i = (int)($_POST['i'] ?? -1);
+        $short = trim((string)($_POST['short'] ?? '')); $full = trim((string)($_POST['full'] ?? ''));
+        if (!isset($list[$i])) { }
+        elseif ($short === '' || $full === '') set_flash('danger', 'Give both a short name and a full name.');
+        else { $list[$i] = ['short' => mb_substr($short, 0, 40), 'full' => mb_substr($full, 0, 150)]; save_setting($pdo, 'group_names', json_encode($list), $uid); save_setting($pdo, 'group_name_current', (string)$cur, $uid); set_flash('success', 'Saved.'); }
     } elseif ($act === 'remove') {
         $i = (int)($_POST['i'] ?? -1);
         if (!isset($list[$i])) { }
@@ -37,7 +43,7 @@ $breadcrumbs = [['label' => 'Admins', 'url' => 'admins.php'], ['label' => 'Sende
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Sender names</h1>
-  <div class="subtitle">The name the database uses when it writes to people: the sign-up agreement and the emails it sends. The one marked in use stays until you choose another.</div></div></div>
+  <div class="subtitle">The name the database uses when it writes to people: the sign-up agreement and the emails it sends. Change any name in the boxes and press Save. The one marked In use stays until you choose another.</div></div></div>
 <?php show_flash(); ?>
 <div class="card"><div class="card-body">
   <table class="data-table" style="width:auto">
@@ -45,12 +51,14 @@ require 'includes/header.php';
     <tbody>
     <?php foreach ($list as $i => $r): ?>
       <tr>
-        <td><?= h($r['short']) ?></td><td><?= h($r['full']) ?></td>
+        <td><input type="text" name="short" form="e<?= $i ?>" value="<?= h($r['short']) ?>" maxlength="40" style="width:8em"></td>
+        <td><input type="text" name="full" form="e<?= $i ?>" value="<?= h($r['full']) ?>" maxlength="150" style="min-width:22em"></td>
         <td style="white-space:nowrap">
-          <?php if ($i === $cur): ?><strong>In use</strong>
+          <form id="e<?= $i ?>" method="POST" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="edit"><input type="hidden" name="i" value="<?= $i ?>"><button class="btn btn-sm btn-secondary">Save</button></form>
+          <?php if ($i === $cur): ?> <strong>In use</strong>
           <?php else: ?>
-            <form method="POST" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="use"><input type="hidden" name="i" value="<?= $i ?>"><button class="btn btn-sm btn-secondary">Use this</button></form>
-            <form method="POST" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="i" value="<?= $i ?>"><button class="btn btn-sm btn-ghost">Remove</button></form>
+            <form method="POST" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="use"><input type="hidden" name="i" value="<?= $i ?>"><button class="btn btn-sm btn-secondary">Use this one</button></form>
+            <form method="POST" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="i" value="<?= $i ?>"><button class="btn btn-sm btn-ghost">Delete</button></form>
           <?php endif; ?>
         </td>
       </tr>
