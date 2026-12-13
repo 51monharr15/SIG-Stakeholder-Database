@@ -71,7 +71,7 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
                        ORDER BY m.message_id DESC')->fetchAll(PDO::FETCH_ASSOC);
 $msgsTotal = count($msgs); $msgs = array_slice($msgs, 0, more_limit('msgs'));
 ?>
-<p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="duplicates.php">Possible duplicates</a> <a class="btn btn-sm btn-secondary" href="categories.php">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php">To-do list</a></p>
+<p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="duplicates.php">Possible duplicates</a> <a class="btn btn-sm btn-secondary" href="categories.php">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php">To-do list</a> <a class="btn btn-sm btn-secondary" href="group_names.php">Sender names</a></p>
 
 <div class="rel-section" id="claims">
   <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= $claimsTotal ?></span></h2>

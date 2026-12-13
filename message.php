@@ -64,9 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$error && $groupType) {
         $sent = 0;
         foreach ($recipients as $r) {
-            $text = "$senderName, an admin of $groupName in the Stroke Improvement Group stakeholder database, has sent this message to everyone linked to $groupName.\n"
+            $text = "$senderName, an admin of $groupName in the " . group_full() . " stakeholder database, has sent this message to everyone linked to $groupName.\n"
                   . "Reply to this email to answer $senderName directly.\n\n---\n\n$body\n\n---\n"
-                  . "You're receiving this because the Stroke Improvement Group stakeholder database lists you with $groupName. "
+                  . "You're receiving this because the " . group_full() . " stakeholder database lists you with $groupName. "
                   . "To stop messages from database users: " . unsubscribe_link($pdo, (int)$r['person_id']) . "\n";
             if (send_email($r['email'], $subject, $text, $replyTo, $senderName)) $sent++;
         }
@@ -79,9 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $key = (string)($_POST['via'] ?? '');
         if (!isset($addresses[$key])) $key = array_key_first($addresses);
         [$via, $viaId, $label, $to] = $addresses[$key];
-        $text = "$senderName, a user of the Stroke Improvement Group stakeholder database, has sent you a message.\n"
+        $text = "$senderName, a user of the " . group_full() . " stakeholder database, has sent you a message.\n"
               . "Reply to this email to answer $senderName directly. They don't see your email address unless you reply.\n\n---\n\n$body\n\n---\n"
-              . "You're receiving this because the Stroke Improvement Group stakeholder database has an entry for you. "
+              . "You're receiving this because the " . group_full() . " stakeholder database has an entry for you. "
               . "To stop messages from database users: " . unsubscribe_link($pdo, $personId) . "\n";
         $ok = send_email($to, $subject, $text, $replyTo, $senderName);
         if ($ok) {

@@ -102,3 +102,30 @@ function todo_can_handle(PDO $pdo, array $t): bool {
     if ($t['scope_type'] === 'project')      return is_project_admin($pdo, (int)$t['scope_id']);
     return false;
 }
+
+/** The names the database can send as: [['short' => 'SIG', 'full' => 'Stroke Improvement Group'], ...]. Superadmins keep the list on the Sender names page. */
+function group_names(): array {
+    global $pdo;
+    static $list = null;
+    if ($list === null) {
+        $list = [];
+        try {
+            $v = $pdo->query("SELECT value FROM app_settings WHERE name = 'group_names'")->fetchColumn();
+            $d = $v ? json_decode((string)$v, true) : null;
+            if (is_array($d)) foreach ($d as $r) if (!empty($r['short']) && !empty($r['full'])) $list[] = ['short' => (string)$r['short'], 'full' => (string)$r['full']];
+        } catch (Throwable $e) { /* table not there yet */ }
+        if (!$list) $list = [['short' => 'SIG', 'full' => 'Stroke Improvement Group']];
+    }
+    return $list;
+}
+
+/** Index in group_names() of the name currently in use (the choice stays until someone chooses another). */
+function group_name_index(): int {
+    global $pdo;
+    $i = 0;
+    try { $v = $pdo->query("SELECT value FROM app_settings WHERE name = 'group_name_current'")->fetchColumn(); if ($v !== false) $i = (int)$v; } catch (Throwable $e) {}
+    return isset(group_names()[$i]) ? $i : 0;
+}
+
+function group_full(): string  { return group_names()[group_name_index()]['full']; }
+function group_short(): string { return group_names()[group_name_index()]['short']; }

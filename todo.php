@@ -109,10 +109,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $p    = person_row($pdo, $pid);
         $name = $p ? $p['full_name'] : 'an entry';
         $text = "Hello,\n\n"
-              . "Someone using this email address asked to claim the entry for " . $name . " in the Stroke Improvement Group stakeholder database, saying the email address on it had changed.\n\n"
+              . "Someone using this email address asked to claim the entry for " . $name . " in the " . group_full() . " stakeholder database, saying the email address on it had changed.\n\n"
               . "We haven't been able to accept that request, so no claim link has been sent.\n\n"
               . "If you think this is a mistake, reply to this email.\n";
-        $sent = send_email((string)$data['email'], 'Your request to claim an entry in the Stroke Improvement Group stakeholder database', $text, sender_email($pdo, $me), user_label($me));
+        $sent = send_email((string)$data['email'], 'Your request to claim an entry in the ' . group_full() . ' stakeholder database', $text, sender_email($pdo, $me), user_label($me));
         $outcome = 'Turned down; ' . ($sent ? 'the person was told at ' . $data['email'] : 'the email telling them failed to send');
     } elseif ($do === 'reject') {
         $outcome = 'Turned down';

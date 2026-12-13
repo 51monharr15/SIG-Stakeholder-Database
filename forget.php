@@ -60,7 +60,7 @@ if ($token !== '') {
         $t = random_token();
         $pdo->prepare('INSERT INTO forget_requests (token_hash, person_id, email, expires_at) VALUES (?,?,?, NOW() + INTERVAL 7 DAY)')
             ->execute([hash('sha256', $t), $pid ?: null, $email]);
-        $text = "Hello,\n\nSomeone asked for the person with this email address to be removed from the stroke stakeholder register run by the Stroke Improvement Group.\n\n"
+        $text = "Hello,\n\nSomeone asked for the person with this email address to be removed from the stroke stakeholder register run by the " . group_full() . ".\n\n"
               . "If that was you, confirm it here:\n\n" . auth_url('forget.php?t=' . $t) . "\n\n"
               . "The link lasts 7 days. If you didn't ask, ignore this email and nothing will change.\n";
         send_email($email, 'Confirm your removal from the stroke stakeholder register', $text);
