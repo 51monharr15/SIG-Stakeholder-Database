@@ -462,10 +462,16 @@ function people_not_told(PDO $pdo): int {
     return (int)$pdo->query("SELECT COUNT(*) FROM persons WHERE informed_at IS NULL AND email IS NOT NULL AND TRIM(email) <> ''")->fetchColumn();
 }
 
-/** Tell up to $limit people they are listed. Returns how many were sent. */
-function tell_people_listed(PDO $pdo, int $limit = 20): int {
-    $rows = $pdo->query("SELECT person_id, full_name, email FROM persons WHERE informed_at IS NULL AND email IS NOT NULL AND TRIM(email) <> '' ORDER BY person_id LIMIT " . (int)$limit)->fetchAll(PDO::FETCH_ASSOC);
+/** People with an email address who have not been told they are listed. */
+function people_to_tell(PDO $pdo): array {
+    return $pdo->query("SELECT person_id, full_name, email FROM persons WHERE informed_at IS NULL AND email IS NOT NULL AND TRIM(email) <> '' ORDER BY full_name")->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/** Tell the chosen people (by person_id) they are listed. Anyone already told is skipped. Returns how many were sent. */
+function tell_people_listed(PDO $pdo, array $ids): int {
     $sent = 0;
-    foreach ($rows as $r) { if (send_claim_link($pdo, $r, trim($r['email']), false)) $sent++; }
+    foreach (people_to_tell($pdo) as $r) {
+        if (in_array((int)$r['person_id'], $ids, true) && send_claim_link($pdo, $r, trim($r['email']), false)) $sent++;
+    }
     return $sent;
 }

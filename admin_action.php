@@ -69,9 +69,11 @@ switch ($action) {
 
     case 'notify_listed':
         if (!is_superadmin($me)) $deny('Only superadmins can do that.');
-        $n = tell_people_listed($pdo, 20);
+        $ids = array_map('intval', (array)($_POST['tell'] ?? []));
+        if (!$ids) $deny('Tick the people to send to first.');
+        $n = tell_people_listed($pdo, $ids);
         $log('notify_listed', null, 0, ['sent' => $n]);
-        set_flash('success', 'Sent to ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '. ' . people_not_told($pdo) . ' still to tell.');
+        set_flash('success', 'Sent to ' . $n . ' ' . ($n === 1 ? 'person' : 'people') . '. ' . people_not_told($pdo) . ' still not told.');
         break;
 
     case 'withdraw_agreement':
