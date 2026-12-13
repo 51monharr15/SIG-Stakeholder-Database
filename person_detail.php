@@ -178,6 +178,11 @@ require 'includes/header.php';
     <?php if ($p['notes']): ?>
       <p><strong>Notes:</strong><br><?= nl2br(h($p['notes'])) ?></p>
     <?php endif; ?>
+    <?php $srcSt = $pdo->prepare("SELECT s.citation, es.notes FROM entity_sources es JOIN sources s ON s.source_id = es.source_id WHERE es.entity_type = 'person' AND es.entity_id = ? ORDER BY es.entity_source_id"); $srcSt->execute([$id]);
+          $srcRows = $srcSt->fetchAll(PDO::FETCH_ASSOC); ?>
+    <?php if ($srcRows): ?>
+      <p><strong>How this entry started:</strong> <?= h(implode('; ', array_map(fn($r) => $r['citation'] . ($r['notes'] ? ' (' . $r['notes'] . ')' : ''), $srcRows))) ?></p>
+    <?php endif; ?>
   </div>
 </div>
 
