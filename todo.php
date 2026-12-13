@@ -20,6 +20,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $do      = (string)($_POST['do'] ?? '');
     $outcome = '';
     $pid     = (int)$t['person_id'];
+    $logIt   = function (string $what, array $detail) use ($pdo, $me, $pid, $t) {
+        $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, after_json) VALUES (?,?,?,?,?,?)')
+            ->execute([(int)$me['user_id'], 'todo.php', 'person', $pid ?: null, $what, json_encode(['todo_id' => (int)$t['todo_id']] + $detail, JSON_UNESCAPED_UNICODE)]);
+    };
+
+    // Any item: "I'm looking into it" (or take it over), and add to its note. The item stays on the list.
+    if ($do === 'progress' || $do === 'note') {
+        $text = trim((string)($_POST['note'] ?? ''));
+        $sets = []; $vals = [];
+        if ($do === 'progress') { $sets[] = 'progress_by = ?'; $vals[] = (int)$me['user_id']; $sets[] = 'progress_at = NOW()'; }
+        if ($text !== '') {
+            $line = date('j M') . ', ' . user_label($me) . ': ' . mb_substr($text, 0, 1000);
+            $sets[] = "note = TRIM(BOTH '\n' FROM CONCAT(COALESCE(note, ''), '\n', ?))"; $vals[] = $line;
+        }
+        if ($sets) {
+            $vals[] = (int)$t['todo_id'];
+            $pdo->prepare('UPDATE admin_todos SET ' . implode(', ', $sets) . ' WHERE todo_id = ?')->execute($vals);
+            $logIt('todo:' . $do, ['note' => $text]);
+        }
+        set_flash('success', $do === 'progress' ? 'Marked as in progress by you.' : 'Note added.');
+        redirect('todo.php#item' . (int)$t['todo_id']);
+    }
 
     if ($t['kind'] === 'email_changed' && $do === 'approve') {
         $p = person_row($pdo, $pid);
@@ -45,14 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $outcome = 'Acknowledged';
     }
     $pdo->prepare('UPDATE admin_todos SET done_at = NOW(), done_by = ?, outcome = ? WHERE todo_id = ?')->execute([(int)$me['user_id'], $outcome, (int)$t['todo_id']]);
-    $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, after_json) VALUES (?,?,?,?,?,?)')
-        ->execute([(int)$me['user_id'], 'todo.php', 'person', $pid ?: null, 'todo:' . $t['kind'], json_encode(['todo_id' => (int)$t['todo_id'], 'outcome' => $outcome])]);
+    $logIt('todo:' . $t['kind'], ['outcome' => $outcome]);
     set_flash('success', $outcome . '.');
     redirect('todo.php');
 }
 
 [$where, $args] = todo_visible_where();
-$sql = "SELECT t.*, p.full_name, COALESCE(rp.full_name, ru.display_name) AS raised_name, COALESCE(dp.full_name, du.display_name) AS done_name,
+$sql = "SELECT t.*, p.full_name, ru.person_id AS raised_person, COALESCE(rp.full_name, ru.display_name) AS raised_name, COALESCE(dp.full_name, du.display_name) AS done_name,
+               (SELECT COALESCE(gp.full_name, gu.display_name) FROM users gu LEFT JOIN persons gp ON gp.person_id = gu.person_id WHERE gu.user_id = t.progress_by) AS progress_name,
                COALESCE(o.name, pj.name) AS scope_name
         FROM admin_todos t
         LEFT JOIN persons p ON p.person_id = t.person_id
@@ -97,15 +119,33 @@ require 'includes/header.php';
   <p class="cell-empty">Nothing waiting.</p>
 <?php else: ?>
 <div class="table-wrap"><table class="data-table">
-  <thead><tr><th>When</th><th>What</th><th>For</th><th></th></tr></thead>
+  <thead><tr><th>When</th><th>What</th><th>For</th><th>Resolve</th></tr></thead>
   <tbody>
   <?php foreach ($open as $t): $data = json_decode((string)$t['data_json'], true) ?: []; ?>
-    <tr>
-      <td><?= h(substr($t['created_at'], 0, 16)) ?></td>
+    <tr id="item<?= (int)$t['todo_id'] ?>">
+      <td><?= h(substr($t['created_at'], 0, 16)) ?>
+        <br><?= $t['progress_by'] ? '<span class="todo-state todo-progress">In progress</span>' : '<span class="todo-state todo-new">New</span>' ?></td>
       <td><?= h($t['summary']) ?>
         <?php if ($t['person_id'] && $t['full_name']): ?><br><a href="person_detail.php?id=<?= (int)$t['person_id'] ?>"><?= h($t['full_name']) ?></a><?php endif; ?>
         <?php if (!empty($data['note'])): ?><br><span class="cell-meta" style="display:inline">They said: <?= h($data['note']) ?></span><?php endif; ?>
         <?php if (!empty($data['old_email'])): ?><br><span class="cell-meta" style="display:inline">Address on the entry: <?= h($data['old_email']) ?></span><?php endif; ?>
+        <?php
+          // Contact the people involved, through the database's messaging
+          $contacts = [];
+          if ($t['person_id'] && $t['full_name']) $contacts[] = '<a href="message.php?person=' . (int)$t['person_id'] . '">Message ' . h($t['full_name']) . '</a>';
+          if ($t['raised_person'] && (int)$t['raised_person'] !== (int)$t['person_id']) $contacts[] = '<a href="message.php?person=' . (int)$t['raised_person'] . '">Message ' . h($t['raised_name']) . ' (who raised it)</a>';
+          if ($contacts) echo '<br><span class="todo-contacts">' . implode(' · ', $contacts) . '</span>';
+        ?>
+        <?php if ($t['progress_by']): ?><div class="todo-progress-line">In progress: <?= h($t['progress_name'] ?? '') ?> since <?= h(date('j M H:i', strtotime($t['progress_at']))) ?></div><?php endif; ?>
+        <?php if ($t['note']): ?><div class="todo-note"><?= nl2br(h($t['note'])) ?></div><?php endif; ?>
+        <form method="POST" class="todo-note-form"><?= csrf_field() ?>
+          <input type="hidden" name="todo_id" value="<?= (int)$t['todo_id'] ?>">
+          <input name="note" class="form-control input-inline" placeholder="Add a note for other admins, for example: emailed them 13 Dec">
+          <button class="btn btn-sm btn-ghost" name="do" value="note">Add note</button>
+          <?php if ((int)$t['progress_by'] !== (int)$me['user_id']): ?>
+            <button class="btn btn-sm btn-secondary" name="do" value="progress"><?= $t['progress_by'] ? 'Take it over' : 'I\'m looking into it' ?></button>
+          <?php endif; ?>
+        </form>
       </td>
       <td><?= $scopeLink($t) ?></td>
       <td class="todo-actions">
@@ -129,7 +169,7 @@ require 'includes/header.php';
     <thead><tr><th>Done</th><th>What</th><th>Outcome</th><th>By</th></tr></thead>
     <tbody>
     <?php foreach ($done as $t): ?>
-      <tr><td><?= h(substr($t['done_at'], 0, 16)) ?></td><td><?= h($t['summary']) ?></td><td><?= h($t['outcome']) ?></td><td><?= h($t['done_name'] ?? '') ?></td></tr>
+      <tr><td><?= h(substr($t['done_at'], 0, 16)) ?></td><td><?= h($t['summary']) ?><?php if ($t['note']): ?><div class="todo-note"><?= nl2br(h($t['note'])) ?></div><?php endif; ?></td><td><?= h($t['outcome']) ?></td><td><?= h($t['done_name'] ?? '') ?></td></tr>
     <?php endforeach; ?>
     </tbody>
   </table></div>

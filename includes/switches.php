@@ -84,7 +84,7 @@ function todo_open_count(PDO $pdo): int {
     if (!feature('todo')) return 0;
     try {
         [$where, $args] = todo_visible_where();
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM admin_todos t WHERE t.done_at IS NULL AND $where");
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM admin_todos t WHERE t.done_at IS NULL AND t.progress_by IS NULL AND $where");
         $stmt->execute($args);
         return (int)$stmt->fetchColumn();
     } catch (Throwable $e) {

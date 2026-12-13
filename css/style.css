@@ -434,3 +434,12 @@ div#map { height: calc(100vh - 220px); min-height: 420px; border-radius: var(--r
 .btn-danger:not(.btn-danger-solid) { background: transparent !important; color: var(--danger) !important; border: 1px solid currentColor !important; font-size: .78rem !important; padding: .12rem .45rem !important; }
 form:has(> .btn-danger:not(.btn-danger-solid)) { margin-left: 1.25rem; }
 .action-bar form:has(> .btn-danger) { margin-left: 2.5rem; }
+
+.todo-state { display: inline-block; font-size: .72rem; padding: 0 .4rem; border-radius: 1em; margin-top: .2rem; }
+.todo-new { background: #fdecea; color: #a12a1f; }
+.todo-progress { background: #fff4d6; color: #7a5600; }
+.todo-progress-line { font-size: .85rem; margin-top: .3rem; color: #7a5600; }
+.todo-note { font-size: .85rem; background: #f6f6f2; border-left: 3px solid #d8d2b8; padding: .25rem .5rem; margin-top: .3rem; white-space: normal; }
+.todo-note-form { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.todo-note-form input { flex: 1; min-width: 12rem; }
+.todo-contacts { font-size: .85rem; }

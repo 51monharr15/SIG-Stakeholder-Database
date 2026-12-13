@@ -112,7 +112,8 @@ require 'includes/header.php';
 <p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, Superadmins, Admins (admins of any organisation or project), Testers (admins, plus people a superadmin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p>
 
 <h2 id="todo">9. The to-do list</h2>
-<p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
+<p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When new items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
+<p>Any item can be marked <strong>I'm looking into it</strong>: it stays on the list as In progress, showing who took it and when, and anyone who can see it can add to its note, take it over, or close it. Each item has links to message the people involved. Closed items move to <strong>Done recently</strong>, ten at a time, with their notes.</p>
 <p>Items about a project or organisation go to its admins. Everything else goes to superadmins, who see the whole list. Nobody is emailed about them.</p>
 
 <h2 id="contact-details">10. Who sees contact details</h2>
