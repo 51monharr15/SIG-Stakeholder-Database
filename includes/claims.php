@@ -123,3 +123,15 @@ function render_link_person_picker(PDO $pdo, string $kind, int $id): string {
           . 'i.addEventListener("focus",f);i.addEventListener("input",f);document.addEventListener("click",function(e){if(!b.contains(e.target))l.hidden=true;});})();</script>';
     return $out;
 }
+
+/** True if an unclaimed entry has nothing on it but its name: no contact details, town, ORCID, photo, notes or links. */
+function person_is_bare(PDO $pdo, int $pid): bool {
+    $p = person_row($pdo, $pid);
+    if (!$p || person_is_claimed($pdo, $pid)) return false;
+    foreach (['email', 'phone', 'address', 'orcid', 'town', 'photo_file', 'notes', 'country'] as $f) if (trim((string)($p[$f] ?? '')) !== '') return false;
+    $st = $pdo->prepare("SELECT (SELECT COUNT(*) FROM person_organisation_roles WHERE person_id = ?) + (SELECT COUNT(*) FROM person_project_roles WHERE person_id = ?)
+                       + (SELECT COUNT(*) FROM person_category_links WHERE person_id = ?) + (SELECT COUNT(*) FROM entity_domains WHERE entity_type = 'person' AND entity_id = ?)
+                       + (SELECT COUNT(*) FROM entity_sources WHERE entity_type = 'person' AND entity_id = ?)");
+    $st->execute([$pid, $pid, $pid, $pid, $pid]);
+    return (int)$st->fetchColumn() === 0;
+}

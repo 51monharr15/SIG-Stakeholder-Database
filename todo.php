@@ -51,6 +51,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($t['kind'] === 'not_me' && $do === 'release') {
         $pdo->prepare('UPDATE users SET person_id = NULL WHERE person_id = ?')->execute([$pid]);
         $outcome = 'Claim released: the entry can be claimed again';
+    } elseif ($t['kind'] === 'email_not_me' && $do === 'delete_entry') {
+        if (!person_is_bare($pdo, $pid)) {
+            $outcome = 'Not deleted: the entry has something on it now';
+        } else {
+            $before = person_row($pdo, $pid);
+            $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, before_json) VALUES (?,?,?,?,?,?)')
+                ->execute([(int)$me['user_id'], 'todo.php', 'person', $pid, 'delete', json_encode($before, JSON_UNESCAPED_UNICODE)]);
+            $pdo->prepare('DELETE FROM persons WHERE person_id = ?')->execute([$pid]);
+            $outcome = 'Entry deleted: nothing else was on it';
+        }
     } elseif ($t['kind'] === 'email_not_me' && $do === 'restore') {
         $e = (string)($data['emails'][0] ?? '');
         if ($e) $pdo->prepare('UPDATE persons SET email = ? WHERE person_id = ? AND (email IS NULL OR email = \'\')')->execute([$e, $pid]);
@@ -159,8 +169,11 @@ require 'includes/header.php';
       </td>
       <td><?= $scopeLink($t) ?></td>
       <td class="todo-actions">
-        <?php foreach ($buttons[$t['kind']] ?? ['ok' => 'Acknowledged'] as $do => $label): ?>
-          <form method="POST" class="inline-form"><?= csrf_field() ?>
+        <?php $btns = $buttons[$t['kind']] ?? ['ok' => 'Acknowledged'];
+              if ($t['kind'] === 'email_not_me' && $t['person_id'] && person_is_bare($pdo, (int)$t['person_id'])) $btns['delete_entry'] = 'Delete this entry'; ?>
+        <?php if (isset($btns['delete_entry'])): ?><div class="cell-meta" style="display:block">This entry has nothing on it but a name.</div><?php endif; ?>
+        <?php foreach ($btns as $do => $label): ?>
+          <form method="POST" class="inline-form"<?= $do === 'delete_entry' ? ' onsubmit="return confirm(\'Delete this entry? It has nothing on it but a name.\')"' : '' ?>><?= csrf_field() ?>
             <input type="hidden" name="todo_id" value="<?= (int)$t['todo_id'] ?>"><input type="hidden" name="do" value="<?= $do ?>">
             <button class="btn btn-sm <?= in_array($do, ['approve', 'ok'], true) ? 'btn-secondary' : 'btn-ghost' ?>"><?= h($label) ?></button>
           </form>
