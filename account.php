@@ -57,6 +57,17 @@ require 'includes/header.php';
 </div>
 <?php endif; ?>
 
+<div class="card" id="agreement">
+  <div class="card-header">Sign-up agreement</div>
+  <div class="card-body">
+    <form method="POST" action="admin_action.php">
+      <?= csrf_field() ?><input type="hidden" name="action" value="withdraw_agreement">
+      <button class="btn btn-sm btn-secondary">Withdraw my agreement</button>
+    </form>
+    <p class="field-hint">You will be signed out and can no longer maintain your entry. Your entry stays visible as it is. If you sign in again you will be asked to agree first.</p>
+  </div>
+</div>
+
 <div class="card">
   <div class="card-header">Ways you sign in</div>
   <div class="card-body">

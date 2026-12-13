@@ -67,6 +67,15 @@ switch ($action) {
         set_flash('success', $on ? 'Other users can now message you.' : 'Messages from other users are now off.');
         break;
 
+    case 'withdraw_agreement':
+        $pdo->prepare('UPDATE users SET agreed_at = NULL WHERE user_id = ?')->execute([(int)$me['user_id']]);
+        $log('withdraw_agreement', 'user', (int)$me['user_id'], []);
+        $_SESSION = [];
+        session_regenerate_id(true);
+        set_flash('info', 'Your sign-up agreement is withdrawn and you are signed out. Your entry stays as it is. If you sign in again you will be asked to agree first.');
+        $back = 'login.php';
+        break;
+
     case 'create_my_entry':
         if ($me['person_id']) $deny('You already have an entry.');
         $name = trim((string)($_POST['full_name'] ?? '')) ?: (string)$me['display_name'];
