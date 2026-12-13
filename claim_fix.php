@@ -22,12 +22,8 @@ if ($action === 'email_changed') {
         $email = strtolower(trim((string)($_POST['email'] ?? '')));
         $note  = trim((string)($_POST['note'] ?? ''));
         $ip    = $_SERVER['REMOTE_ADDR'] ?? '';
-        $stmt  = $pdo->prepare("SELECT COUNT(*) FROM admin_todos WHERE kind = 'email_changed' AND created_at >= NOW() - INTERVAL 1 DAY AND (person_id = ? OR data_json LIKE ?)");
-        $stmt->execute([$pid, '%"ip":' . json_encode($ip) . '%']);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'That doesn\'t look like an email address.';
-        } elseif ((int)$stmt->fetchColumn() >= 3) {
-            $error = 'Several requests have already been made today. Try again tomorrow.';
         } else {
             todo_add($pdo, 'email_changed', 'Someone asked to claim ' . $p['full_name'] . '\'s entry with a different email address, ' . $email . '.',
                      null, null, $pid, ['email' => $email, 'note' => mb_substr($note, 0, 1000), 'ip' => $ip, 'old_email' => $p['email']]);

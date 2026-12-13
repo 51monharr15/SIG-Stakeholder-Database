@@ -61,6 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("DELETE FROM $table WHERE person_id = ? AND $col = ? AND COALESCE(role_title, '') = ?")
             ->execute([$pid, (int)$t['scope_id'], (string)($data['role_title'] ?? '')]);
         $outcome = 'Connection removed';
+    } elseif ($t['kind'] === 'email_changed' && $do === 'reject') {
+        // Tell the person who asked, at the address they gave; replies go to the admin who turned it down
+        $p    = person_row($pdo, $pid);
+        $name = $p ? $p['full_name'] : 'an entry';
+        $text = "Hello,\n\n"
+              . "Someone using this email address asked to claim the entry for " . $name . " in the Stroke Improvement Group stakeholder database, saying the email address on it had changed.\n\n"
+              . "We haven't been able to accept that request, so no claim link has been sent.\n\n"
+              . "If you think this is a mistake, reply to this email.\n";
+        $sent = send_email((string)$data['email'], 'Your request to claim an entry in the Stroke Improvement Group stakeholder database', $text, sender_email($pdo, $me), user_label($me));
+        $outcome = 'Turned down; ' . ($sent ? 'the person was told at ' . $data['email'] : 'the email telling them failed to send');
     } elseif ($do === 'reject') {
         $outcome = 'Turned down';
     } else {
