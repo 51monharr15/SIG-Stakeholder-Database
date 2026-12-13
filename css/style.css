@@ -448,3 +448,7 @@ form:has(> .btn-danger:not(.btn-danger-solid)) { margin-left: 1.25rem; }
 
 /* R46: links that open a new tab are marked ↗ */
 a[target="_blank"]:not(.orcid-badge):not(.no-arrow)::after { content: " \2197"; font-size: .85em; }
+/* Buttons inside tables keep their own text colour (table links are blue) */
+table.data-table a.btn-primary, table.data-table a.btn-secondary { color: #fff; }
+table.data-table a.btn-ghost { color: var(--text); }
+.lc-actions { white-space: normal; } .lc-actions .btn { margin: 0 .2rem .25rem 0; }
