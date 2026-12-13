@@ -26,7 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $token = random_token();
             $pdo->prepare('INSERT INTO email_login_tokens (token_hash, email, requested_ip, expires_at) VALUES (?,?,?, NOW() + INTERVAL 30 MINUTE)')
                 ->execute([hash('sha256', $token), $email, $ip]);
-            $link = auth_url('auth_email.php?t=' . $token . (!empty($_POST['shared']) ? '&s=1' : ''));
+            $keep = (string)($_POST['keep'] ?? '0');
+            $link = auth_url('auth_email.php?t=' . $token . (isset(keep_options()[$keep]) && $keep !== '0' ? '&k=' . $keep : ''));
             $text = "Use this link to sign in to the Stroke Ecosystem stakeholder database:\n\n$link\n\n"
                   . "It works once and expires in 30 minutes. If you didn't ask for it, ignore this email.\n";
             if (send_email($email, 'Your sign-in link', $text)) {
@@ -54,10 +55,14 @@ require 'includes/header.php';
     <?php if (feature_setting('agreement') === 'everyone'): ?>
       <p>Signing up means you agree we may email you about genuine things: your entry, the running of this database, and news connected to its purpose. <a href="help.php#privacy">More</a></p>
     <?php endif; ?>
-    <label class="checkbox-line"><input type="checkbox" id="shared-box"> This is a shared computer (sign me out after 5 minutes without use)</label>
+    <label class="checkbox-line">
+      <select id="keep-box" class="form-control">
+        <?php foreach (keep_options() as $v => $label): ?><option value="<?= h($v) ?>" <?= $v === '0' ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?>
+      </select>
+    </label>
     <?php if ($providers): ?>
       <form method="GET" action="auth_start.php" class="login-providers">
-        <input type="hidden" name="shared" value="0" class="shared-field">
+        <input type="hidden" name="keep" value="0" class="keep-field">
         <?php foreach ($providers as $key => $p): ?>
           <button class="btn btn-ghost" name="provider" value="<?= h($key) ?>">Sign in with <?= h($p['label']) ?></button>
         <?php endforeach; ?>
@@ -71,7 +76,7 @@ require 'includes/header.php';
       <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
       <form method="POST">
         <?= csrf_field() ?>
-        <input type="hidden" name="shared" value="0" class="shared-field">
+        <input type="hidden" name="keep" value="0" class="keep-field">
         <div class="form-group">
           <label for="email">Email address</label>
           <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="name@uni.edu" value="<?= h($_POST['email'] ?? '') ?>">
@@ -84,9 +89,9 @@ require 'includes/header.php';
 <script>
 (function () {
   if (!navigator.cookieEnabled) document.getElementById('cookie-warning').hidden = false;
-  var box = document.getElementById('shared-box');
+  var box = document.getElementById('keep-box');
   box.addEventListener('change', function () {
-    document.querySelectorAll('.shared-field').forEach(function (f) { f.value = box.checked ? '1' : '0'; });
+    document.querySelectorAll('.keep-field').forEach(function (f) { f.value = box.value; });
   });
 })();
 </script>

@@ -64,7 +64,7 @@ require 'includes/header.php';
   <li><strong>ORCID or LinkedIn</strong> (and Google, once it's set up). You prove who you are on their site; this site never sees your password.</li>
 </ul>
 <p>You can add more than one way to sign in from <a href="account.php">your account</a>; they all lead to the same account.</p>
-<p>You're signed out after 30 minutes without using the site, and after 8 hours in any case. On a shared computer, tick "This is a shared computer" when you sign in, and you're signed out after 5 minutes without use.</p>
+<p>When you sign in, you choose how long to stay signed in: 5 minutes without use on a shared computer, 30 minutes without use (the usual), or kept signed in for 1 day, 30 days, 1 year, or until you sign out.</p>
 <?php if ($me): ?><p class="field-hint">You're signed in as <?= h(user_label($me)) ?>. <a href="account.php">Your account</a>.</p><?php endif; ?>
 
 <h2 id="signing-up">4. Signing up</h2>
@@ -155,7 +155,7 @@ require 'includes/header.php';
 <p>A photo can be added on a person's edit page, <strong>only with that person's agreement</strong>. JPEG, PNG or WebP, under 5 MB. It shows on their page and their map pin. Without a photo, their initials are shown. Photos aren't taken from the web.</p>
 
 <h2 id="cookies">17. Cookies</h2>
-<p>We use one cookie, and only to keep you signed in. It's like a cloakroom ticket: it only works on this site, and only says "ticket number such-and-such".</p>
+<p>We use one cookie, and only to keep you signed in. It's like a cloakroom ticket: it only works on this site, and only says "ticket number such-and-such". If you choose to stay signed in for a day or longer, a second ticket of the same kind remembers that choice on that device until it runs out or you sign out.</p>
 <p>Nothing sneaky: no tracking, no advertising, no analytics, nothing shared with any other website or company. It's thrown away when you sign out, when you close your browser, after 30 minutes without use (5 on a shared computer), and after 8 hours in any case.</p>
 <p>If your browser blocks cookies, reading still works but signing in won't. The sign-in page tells you if that's happening.</p>
 

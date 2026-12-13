@@ -533,8 +533,10 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
     $_SESSION['uid']          = $uid;
     $_SESSION['signed_in_at'] = time();
     $_SESSION['seen']         = time();
-    $_SESSION['shared']       = !empty($_SESSION['shared_pending']) ? 1 : 0;
-    unset($_SESSION['shared_pending'], $_SESSION['timed_out']);
+    $keep = (string)($_SESSION['keep_pending'] ?? '0');
+    $_SESSION['shared']       = $keep === 'shared' ? 1 : 0;
+    unset($_SESSION['keep_pending'], $_SESSION['timed_out'], $_SESSION['remembered']);
+    remember_issue($pdo, $uid, $keep);
 
     // Steps to show after signing in, in this order: agreement, choosing between entries, finding yourself
     $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');

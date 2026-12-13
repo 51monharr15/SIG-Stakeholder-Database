@@ -10,7 +10,7 @@ if (!isset($providers[$key])) {
     redirect('login.php');
 }
 $p = $providers[$key];
-$_SESSION['shared_pending'] = !empty($_GET['shared']) ? 1 : 0;
+$_SESSION['keep_pending'] = (string)($_GET['keep'] ?? '0');
 $state = random_token();
 $_SESSION['oauth'] = ['state' => $state, 'provider' => $key, 'at' => time()];
 $params = [

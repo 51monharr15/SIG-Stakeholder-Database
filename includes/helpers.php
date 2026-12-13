@@ -646,7 +646,9 @@ function fill_missing_sort_keys(PDO $pdo): void {
 /* ===== Sign-in and permissions (added 2026-12-12) ===== */
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/sitepass.php';
+require_once __DIR__ . '/remember.php';
 if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {
+    remember_restore($pdo);
     site_password_gate();
     auth_guard($pdo);
     // Viewing pages: hide edit links and delete buttons the viewer can't use

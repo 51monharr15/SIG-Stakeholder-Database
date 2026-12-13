@@ -23,7 +23,7 @@ if (!function_exists('sig_session_start')) {
         session_start();
 
         $now = time();
-        if (!empty($_SESSION['uid'])) {
+        if (!empty($_SESSION['uid']) && empty($_SESSION['remembered'])) {
             $idle    = !empty($_SESSION['shared']) ? 300 : 1800;
             $seen    = (int)($_SESSION['seen'] ?? $now);
             $started = (int)($_SESSION['signed_in_at'] ?? $now);
