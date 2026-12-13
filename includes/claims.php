@@ -95,11 +95,15 @@ function my_emails_on_person(PDO $pdo, int $personId): array {
     if (!$u) return [];
     $mine = user_verified_emails($pdo, (int)$u['user_id']);
     if (!$mine) return [];
-    $stmt = $pdo->prepare('SELECT LOWER(TRIM(email)) FROM persons WHERE person_id = ?
-                           UNION SELECT LOWER(TRIM(email)) FROM person_organisation_roles WHERE person_id = ?
+    // The entry's own email, and its role emails that aren't shared with other people
+    $stmt = $pdo->prepare('SELECT LOWER(TRIM(email)) FROM persons WHERE person_id = ?');
+    $stmt->execute([$personId]);
+    $found = array_filter($stmt->fetchAll(PDO::FETCH_COLUMN));
+    $stmt = $pdo->prepare('SELECT LOWER(TRIM(email)) FROM person_organisation_roles WHERE person_id = ?
                            UNION SELECT LOWER(TRIM(email)) FROM person_project_roles WHERE person_id = ?');
-    $stmt->execute([$personId, $personId, $personId]);
-    return array_values(array_intersect($mine, array_filter($stmt->fetchAll(PDO::FETCH_COLUMN))));
+    $stmt->execute([$personId, $personId]);
+    foreach (array_filter($stmt->fetchAll(PDO::FETCH_COLUMN)) as $e) if (!email_is_shared_role($pdo, $e)) $found[] = $e;
+    return array_values(array_intersect($mine, array_unique($found)));
 }
 
 /** "Link a person" box for organisation and project admins: the whole list shows at once and narrows as you type. */

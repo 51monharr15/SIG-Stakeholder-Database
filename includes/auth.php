@@ -564,19 +564,37 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
 }
 
 /** People whose main email, or an email on one of their roles, is this address. */
+/**
+ * Entries this address identifies. An entry's own email always counts (the same email on several entries is
+ * usually one person entered twice, so they choose). A role email counts only if no other person has that address:
+ * a shared mailbox, for example project@uni.edu on several people's roles, never decides who someone is.
+ */
 function persons_with_email(PDO $pdo, string $email, bool $includeRoles): array {
     $email = strtolower(trim($email));
     if ($email === '') return [];
-    $sql = 'SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?';
-    $args = [$email];
-    if ($includeRoles) {
-        $sql .= ' UNION SELECT person_id FROM person_organisation_roles WHERE LOWER(TRIM(email)) = ?
-                  UNION SELECT person_id FROM person_project_roles WHERE LOWER(TRIM(email)) = ?';
-        $args[] = $email; $args[] = $email;
+    $stmt = $pdo->prepare('SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?');
+    $stmt->execute([$email]);
+    $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    if ($includeRoles && !email_is_shared_role($pdo, $email)) {
+        $stmt = $pdo->prepare('SELECT person_id FROM person_organisation_roles WHERE LOWER(TRIM(email)) = ?
+                               UNION SELECT person_id FROM person_project_roles WHERE LOWER(TRIM(email)) = ?');
+        $stmt->execute([$email, $email]);
+        $ids = array_values(array_unique(array_merge($ids, array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)))));
     }
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($args);
-    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    return $ids;
+}
+
+/** True if this address is on the roles of more than one person, or on one person's roles and another person's entry. */
+function email_is_shared_role(PDO $pdo, string $email): bool {
+    $stmt = $pdo->prepare('SELECT COUNT(DISTINCT person_id) FROM (
+                               SELECT person_id FROM person_organisation_roles WHERE LOWER(TRIM(email)) = ?
+                               UNION SELECT person_id FROM person_project_roles WHERE LOWER(TRIM(email)) = ?
+                               UNION SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?) x');
+    $stmt->execute([$email, $email, $email]);
+    $holders = (int)$stmt->fetchColumn();
+    $stmt = $pdo->prepare('SELECT (SELECT COUNT(*) FROM person_organisation_roles WHERE LOWER(TRIM(email)) = ?) + (SELECT COUNT(*) FROM person_project_roles WHERE LOWER(TRIM(email)) = ?)');
+    $stmt->execute([$email, $email]);
+    return (int)$stmt->fetchColumn() > 0 && $holders > 1;
 }
 
 /** Email addresses the sign-in services have confirmed belong to this user. */
