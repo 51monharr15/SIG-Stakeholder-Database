@@ -5,7 +5,7 @@ require 'includes/helpers.php';
 
 if (!is_superadmin()) { set_flash('danger', 'Only superadmins can see this page.'); redirect('index.php'); }
 
-$users = $pdo->query('SELECT u.user_id, u.is_superadmin, u.last_login_at, u.person_id,
+$users = $pdo->query('SELECT u.user_id, u.is_superadmin, u.is_tester, u.last_login_at, u.person_id,
         COALESCE(p.full_name, u.display_name) AS label,
         (SELECT GROUP_CONCAT(provider ORDER BY provider SEPARATOR ", ") FROM user_logins l WHERE l.user_id = u.user_id) AS providers,
         (SELECT COUNT(*) FROM user_org_admins a WHERE a.user_id = u.user_id) + (SELECT COUNT(*) FROM user_project_admins a WHERE a.user_id = u.user_id) AS scopes
@@ -25,7 +25,7 @@ require 'includes/header.php';
 
 <div class="table-wrap">
 <table class="data-table">
-  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><th>Superadmin</th></tr></thead>
+  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><th>Tester</th><th>Superadmin</th></tr></thead>
   <tbody>
   <?php foreach ($users as $u): ?>
     <tr>
@@ -33,6 +33,13 @@ require 'includes/header.php';
       <td><?= h($u['providers'] ?: 'not yet') ?></td>
       <td><?= (int)$u['scopes'] ?></td>
       <td><?= h($u['last_login_at'] ?: '—') ?></td>
+      <td>
+        <form method="POST" action="admin_action.php" class="inline-form"><?= csrf_field() ?>
+          <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>"><input type="hidden" name="back" value="admins.php">
+          <input type="hidden" name="action" value="set_tester">
+          <label class="checkbox-line" style="margin:0"><input type="checkbox" name="is_tester" value="1" <?= !empty($u['is_tester']) ? 'checked' : '' ?> onchange="this.form.submit()"> Tester</label>
+        </form>
+      </td>
       <td>
         <form method="POST" action="admin_action.php" style="display:inline">
           <?= csrf_field() ?>
@@ -137,6 +144,6 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
     <?php endforeach; ?>
     </tbody>
   </table></div>
-  <p class="field-hint">None: hidden from everyone. Superadmins: only superadmins. Admins: anyone who is admin of an organisation or project, and superadmins. All: every user.</p>
+  <p class="field-hint">Each level includes the ones before it. None: nobody. Superadmins. Admins: admins of any organisation or project. Testers: admins, and people ticked as testers above. All: every user. Features listed here are experimental; once one is declared live, it leaves this list.</p>
 </div>
 <?php require 'includes/footer.php'; ?>

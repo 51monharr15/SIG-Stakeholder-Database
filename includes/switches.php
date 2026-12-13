@@ -1,9 +1,9 @@
 <?php // stakeholders/includes/switches.php — release switches and the admin to-do list
 //
-// Release switches: each new feature is enabled for None, Superadmins, Admins (anyone who is admin of an organisation
-// or project, plus superadmins) or All. Superadmins change them on the Admins page; the page lists whatever is in
-// feature_list(), so adding a feature means adding one line there. A feature with no setting yet is for Superadmins.
-// Once a feature has settled for All, its switch and its line here should be removed.
+// Release switches for experimental features. Each is enabled for None, Superadmins, Admins, Testers or All; each level
+// includes the ones before it (superadmins and admins are always testers). "All" is still experimental: it can be turned off.
+// When a feature is declared live, its line here and its feature() checks are removed from the code, so it simply becomes
+// part of the database and leaves the list. A feature with no setting yet is for Superadmins.
 
 function feature_list(): array {
     return [
@@ -38,7 +38,9 @@ function feature(string $name, ?array $u = null): bool {
     $u = $u ?? current_user();
     if (!$u) return false;
     if (is_superadmin($u)) return true;
-    if ($v === 'admins') {
+    if ($v === 'testers' && !empty($u['is_tester'])) return true;
+    if ($v === 'admins' || $v === 'testers') {
+        // Admins are always testers too
         global $pdo;
         $st = $pdo->prepare('SELECT (SELECT COUNT(*) FROM user_org_admins WHERE user_id = ?) + (SELECT COUNT(*) FROM user_project_admins WHERE user_id = ?)');
         $st->execute([(int)$u['user_id'], (int)$u['user_id']]);
@@ -49,7 +51,7 @@ function feature(string $name, ?array $u = null): bool {
 
 /** The choices, as shown on the Admins page: "Feature enabled for …" */
 function feature_levels(): array {
-    return ['off' => 'None', 'superadmins' => 'Superadmins', 'admins' => 'Admins', 'everyone' => 'All'];
+    return ['off' => 'None', 'superadmins' => 'Superadmins', 'admins' => 'Admins', 'testers' => 'Testers', 'everyone' => 'All'];
 }
 
 function feature_label(string $v): string {

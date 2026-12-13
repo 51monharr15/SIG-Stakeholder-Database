@@ -86,6 +86,14 @@ switch ($action) {
         set_flash('success', 'Your entry is created. Add your details below.');
         redirect('person_form.php?id=' . $newPid);
 
+    case 'set_tester':
+        if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
+        $on = !empty($_POST['is_tester']) ? 1 : 0;
+        $pdo->prepare('UPDATE users SET is_tester = ? WHERE user_id = ?')->execute([$on, $uid]);
+        $log('set_tester', 'user', $uid, ['is_tester' => $on]);
+        set_flash('success', $on ? 'Now a tester.' : 'No longer a tester.');
+        break;
+
     case 'set_switch':
         if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
         $f = (string)($_POST['feature'] ?? '');

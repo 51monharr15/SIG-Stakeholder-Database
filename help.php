@@ -109,7 +109,7 @@ require 'includes/header.php';
 
 <h2 id="superadmins">8. Superadmins</h2>
 <p>Superadmins can change everything and make other people superadmin, on the <a href="admins.php">Admins page</a>. There can be any number of them. The last one can't be removed, so the system can never be locked.</p>
-<p id="release-switches"><strong>Release switches.</strong> On the Admins page, each new feature is "enabled for" None, Superadmins, Admins (anyone who is admin of an organisation or project) or All, so it can be tried on the real system before everyone gets it.</p>
+<p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, Superadmins, Admins (admins of any organisation or project), Testers (admins, plus people a superadmin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p>
 
 <h2 id="todo">9. The to-do list</h2>
 <p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
