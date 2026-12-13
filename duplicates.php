@@ -74,7 +74,7 @@ require 'includes/header.php';
   <div class="table-wrap"><table class="data-table">
     <tbody>
     <?php foreach ($clusters as $c): $keep = $c['keep']; $t = $c['trial']; $leftIds = array_map('intval', $t['left']); ?>
-      <tr class="group-head"><td colspan="3"><strong><?= h($keep['full_name']) ?></strong>
+      <tr class="group-head"><td colspan="2"><strong><?= h($keep['full_name']) ?></strong>
         <span class="cell-meta" style="display:inline"> · <?= h($c['why']) ?> ·
           <?php if (!$leftIds): ?>Tidy all will merge these<?php elseif ($t['merged']): ?>Tidy all will merge some; the rest need your decision<?php else: ?>needs your decision<?php endif; ?></span></td></tr>
       <?php foreach (array_merge([$keep], $c['others']) as $i => $r): ?>
@@ -82,11 +82,10 @@ require 'includes/header.php';
         <td><a href="person_detail.php?id=<?= (int)$r['person_id'] ?>"><?= h($r['full_name']) ?></a>
           <span class="cell-meta"><?= h(implode(' · ', array_filter([(string)$r['org_name'], (string)$r['town']]))) ?>
             <?= (!empty($r['org_name']) || !empty($r['town'])) ? ' · ' : '' ?><span class="nowrap"><?= (int)$r['links'] ?> link<?= $r['links'] == 1 ? '' : 's' ?></span><?= $r['claimed'] ? ' · claimed' : '' ?></span></td>
-        <td><?php if ($i === 0): ?><strong>Kept</strong>
+        <td class="nowrap"><?php if ($i === 0): ?><strong>Kept</strong>
             <?php elseif (in_array((int)$r['person_id'], $leftIds, true)): ?>Differences to decide
-            <?php else: ?>Will be merged into the kept entry, or deleted if it adds nothing<?php endif; ?></td>
-        <td><?php if ($i > 0 && in_array((int)$r['person_id'], $leftIds, true)): ?>
-            <a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a><?php endif; ?></td>
+              <a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a>
+            <?php else: ?>Will be merged or deleted<?php endif; ?></td>
       </tr>
       <?php endforeach; ?>
     <?php endforeach; ?>
@@ -97,8 +96,7 @@ require 'includes/header.php';
 
 <?php
 $totalDone = (int)$pdo->query("SELECT COUNT(*) FROM edit_log WHERE entity_type = 'person' AND action = 'merge'")->fetchColumn();
-$show = isset($_GET['more']) ? max(0, (int)$_GET['more']) : 0;      // "Show [n] more": 0 means all
-$limit = isset($_GET['more']) ? ($show === 0 ? $totalDone : 10 + $show) : 10;
+$limit = $totalDone;
 $done = $totalDone ? $pdo->query("SELECT changed_at, before_json FROM edit_log WHERE entity_type = 'person' AND action = 'merge' ORDER BY log_id DESC LIMIT " . max(1, $limit))->fetchAll(PDO::FETCH_ASSOC) : [];
 if ($done): ?>
 <div class="rel-section">
@@ -109,9 +107,6 @@ if ($done): ?>
         <td><?= h((string)($j['removed']['full_name'] ?? '')) ?> (entry <?= (int)($j['removed']['person_id'] ?? 0) ?>) was merged into <a href="person_detail.php?id=<?= (int)($j['kept']['person_id'] ?? 0) ?>"><?= h((string)($j['kept']['full_name'] ?? '')) ?></a></td></tr>
   <?php endforeach; ?>
   </tbody></table></div>
-  <?php if (count($done) < $totalDone): ?>
-  <form method="GET" class="inline-form" style="margin-top:.5rem">Show <input type="number" name="more" value="10" min="0" style="width:4.5rem"> more <button class="btn btn-sm btn-secondary">Show</button> <span class="field-hint">0 shows all</span></form>
-  <?php endif; ?>
   <p class="field-hint">The change log keeps a full copy of each removed entry.</p>
 </div>
 <?php endif; ?>
