@@ -17,16 +17,17 @@ $norm = function (string $s): string {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $only = (int)($_POST['keep'] ?? 0);
-    $people = 0; $entries = 0; $left = 0; $failed = 0;
+    $people = 0; $entries = 0; $failed = 0; $done = []; $left = [];
     foreach (find_person_clusters($pdo) as $c) {
         if ($only && (int)$c['keep']['person_id'] !== $only) continue;
+        $name = (string)$c['keep']['full_name'];
         try {
             $r = clear_person_cluster($pdo, (int)$c['keep']['person_id'], array_column($c['others'], 'person_id'), false);
         } catch (Throwable $e) { error_log('duplicates clear: ' . $e->getMessage()); $failed++; continue; }
-        if ($r['merged']) { $people++; $entries += $r['merged']; }
-        $left += count($r['left']);
+        if ($r['merged']) { $people++; $entries += $r['merged']; $done[] = $name . ($r['merged'] > 1 ? ' (' . $r['merged'] . ')' : ''); }
+        if ($r['left']) $left[] = $name;
     }
-    if ($entries) set_flash('success', 'Tidied ' . $entries . ' duplicate ' . ($entries == 1 ? 'entry' : 'entries') . ' for ' . $people . ' ' . ($people == 1 ? 'person' : 'people') . '.' . ($left ? ' ' . $left . ' still ' . ($left == 1 ? 'needs' : 'need') . ' your decision.' : ''));
+    if ($entries) set_flash('success', 'Tidied ' . $entries . ' duplicate ' . ($entries == 1 ? 'entry' : 'entries') . ' for ' . $people . ' ' . ($people == 1 ? 'person' : 'people') . ': ' . implode(', ', $done) . '.' . ($left ? ' Still needing your decision: ' . implode(', ', $left) . '.' : ''));
     elseif (!$failed) set_flash('info', $left ? 'Nothing could be tidied without a decision from you.' : 'There was nothing left to tidy.');
     if ($failed) set_flash('danger', $failed . ' could not be tidied and was left as it was. The reason is in the server error log.');
     redirect('duplicates.php');
@@ -64,8 +65,8 @@ require 'includes/header.php';
   <h2><span>People</span> <span class="rel-count"><?= count($clusters) ?></span></h2>
   <?php if (!$clusters): ?><p class="cell-empty">None found.</p><?php endif; ?>
   <?php if ($clearable): ?>
-    <form method="POST" style="margin-bottom:1rem"><?= csrf_field() ?>
-      <button class="btn btn-primary" onclick="return confirm('Merge or delete <?= $clearableEntries ?> duplicate <?= $clearableEntries == 1 ? 'entry' : 'entries' ?> for <?= $clearable ?> <?= $clearable == 1 ? 'person' : 'people' ?>? Anything that needs a decision is left alone.')">Clear everything that needs no decision (<?= $clearableEntries ?> <?= $clearableEntries == 1 ? 'entry' : 'entries' ?>, <?= $clearable ?> <?= $clearable == 1 ? 'person' : 'people' ?>)</button>
+    <form method="POST" style="margin-bottom:.75rem"><?= csrf_field() ?>
+      <button class="btn btn-sm btn-secondary">Tidy all (<?= $clearableEntries ?> <?= $clearableEntries == 1 ? 'entry' : 'entries' ?>, <?= $clearable ?> <?= $clearable == 1 ? 'person' : 'people' ?>)</button>
     </form>
   <?php elseif ($clusters): ?>
     <p>Nothing here can be cleared without a decision from you.</p>
@@ -75,7 +76,7 @@ require 'includes/header.php';
     <?php foreach ($clusters as $c): $keep = $c['keep']; $t = $c['trial']; $leftIds = array_map('intval', $t['left']); ?>
       <tr class="group-head"><td colspan="3"><strong><?= h($keep['full_name']) ?></strong>
         <span class="cell-meta" style="display:inline"> · <?= h($c['why']) ?> ·
-          <?php if (!$leftIds): ?>clears automatically<?php elseif ($t['merged']): ?>partly clears automatically<?php else: ?>needs your decision<?php endif; ?></span></td></tr>
+          <?php if (!$leftIds): ?>Tidy all will merge these<?php elseif ($t['merged']): ?>Tidy all will merge some; the rest need your decision<?php else: ?>needs your decision<?php endif; ?></span></td></tr>
       <?php foreach (array_merge([$keep], $c['others']) as $i => $r): ?>
       <tr>
         <td><a href="person_detail.php?id=<?= (int)$r['person_id'] ?>"><?= h($r['full_name']) ?></a>
@@ -83,21 +84,31 @@ require 'includes/header.php';
             <?= (!empty($r['org_name']) || !empty($r['town'])) ? ' · ' : '' ?><span class="nowrap"><?= (int)$r['links'] ?> link<?= $r['links'] == 1 ? '' : 's' ?></span><?= $r['claimed'] ? ' · claimed' : '' ?></span></td>
         <td><?php if ($i === 0): ?><strong>Kept</strong>
             <?php elseif (in_array((int)$r['person_id'], $leftIds, true)): ?>Differences to decide
-            <?php else: ?>Merged into the kept entry, or deleted if it adds nothing<?php endif; ?></td>
+            <?php else: ?>Will be merged into the kept entry, or deleted if it adds nothing<?php endif; ?></td>
         <td><?php if ($i > 0 && in_array((int)$r['person_id'], $leftIds, true)): ?>
             <a class="btn btn-sm btn-secondary" href="merge.php?keep=<?= (int)$keep['person_id'] ?>&amp;remove=<?= (int)$r['person_id'] ?>">Decide the differences</a><?php endif; ?></td>
       </tr>
       <?php endforeach; ?>
-      <?php if ($t['merged']): ?>
-      <tr><td colspan="3" style="text-align:right">
-        <form method="POST"><?= csrf_field() ?><input type="hidden" name="keep" value="<?= (int)$keep['person_id'] ?>">
-          <button class="btn btn-sm btn-secondary" onclick="return confirm('Tidy the duplicate entries for this person?')">Tidy this person</button></form></td></tr>
-      <?php endif; ?>
     <?php endforeach; ?>
     </tbody>
   </table></div>
   <p class="field-hint">Entries with different ORCID iDs are never listed together: they are different people. Nothing changes until you press a button.</p>
 </div>
+
+<?php
+$done = $pdo->query("SELECT changed_at, before_json FROM edit_log WHERE entity_type = 'person' AND action = 'merge' ORDER BY log_id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
+if ($done): ?>
+<div class="rel-section">
+  <h2><span>Recently tidied</span> <span class="rel-count"><?= count($done) ?></span></h2>
+  <div class="table-wrap"><table class="data-table"><tbody>
+  <?php foreach ($done as $d): $j = json_decode((string)$d['before_json'], true) ?: []; ?>
+    <tr><td class="nowrap"><?= h(substr((string)$d['changed_at'], 0, 16)) ?></td>
+        <td><?= h((string)($j['removed']['full_name'] ?? '')) ?> (entry <?= (int)($j['removed']['person_id'] ?? 0) ?>) was merged into <a href="person_detail.php?id=<?= (int)($j['kept']['person_id'] ?? 0) ?>"><?= h((string)($j['kept']['full_name'] ?? '')) ?></a></td></tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+  <p class="field-hint">The change log keeps a full copy of each removed entry.</p>
+</div>
+<?php endif; ?>
 
 <div class="rel-section">
   <h2><span>Organisations</span> <span class="rel-count"><?= count($og) ?></span></h2>

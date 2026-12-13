@@ -149,9 +149,9 @@ function apply_person_merge(PDO $pdo, int $keep, int $remove, array $choices, st
         foreach ($plan['fields'] as $key => $f) {
             if ($key === 'notes') continue;
             $take = null; // null: leave the kept entry's value
-            $own = null;
+            $ownText = null;
             if ($f['state'] === 'fill') $take = 'remove';
-            elseif ($f['state'] === 'clash' || $f['state'] === 'ask') { $c = $choice($key, $f); if ($c === 'remove') $take = 'remove'; elseif ($c === 'own') { $take = 'own'; $own = trim((string)($choices['own_' . $key] ?? '')); } }
+            elseif ($f['state'] === 'clash' || $f['state'] === 'ask') { $c = $choice($key, $f); if ($c === 'remove') $take = 'remove'; elseif ($c === 'own') { $take = 'own'; $ownText = trim((string)($choices['own_' . $key] ?? '')); } }
             if ($take === null) continue;
             if ($key === 'photo_file') {
                 if (merge_blank($r['photo_file'])) { $photoOp = 'blank'; $set[] = 'photo_file = NULL'; }
@@ -164,7 +164,7 @@ function apply_person_merge(PDO $pdo, int $keep, int $remove, array $choices, st
                 $set[] = 'longitude = ?'; $vals[] = merge_blank($r['town']) ? null : $r['longitude'];
                 continue;
             }
-            $newVal = $take === 'own' ? $own : $r[$key];
+            $newVal = $take === 'own' ? $ownText : $r[$key];
             if ($key === 'full_name') {
                 if ($newVal === '' || $newVal === null) continue; // a name can't be blanked
                 $nameChanged = true;
@@ -345,6 +345,18 @@ function clear_person_cluster(PDO $pdo, int $keepId, array $otherIds, bool $dry)
     $merged = 0; $pending = array_map('intval', $otherIds);
     if ($dry) $pdo->beginTransaction();
     try {
+        // Identical copies among the others go first, so each different version is compared with the kept entry once
+        $ids = $pending; $gone = [];
+        for ($i = 0; $i < count($ids); $i++) {
+            if (isset($gone[$ids[$i]])) continue;
+            for ($j = $i + 1; $j < count($ids); $j++) {
+                if (isset($gone[$ids[$j]]) || isset($gone[$ids[$i]])) continue;
+                if (!person_row($pdo, $ids[$i]) || !person_row($pdo, $ids[$j])) continue;
+                $pl = plan_person_merge($pdo, $ids[$i], $ids[$j]);
+                if ($pl['status'] === 'identical') { apply_person_merge($pdo, $ids[$i], $ids[$j], [], 'duplicates.php'); $gone[$ids[$j]] = 1; $merged++; }
+            }
+        }
+        $pending = array_values(array_filter($pending, function ($id) use ($gone) { return !isset($gone[$id]); }));
         for ($pass = 0; $pass < 3 && $pending; $pass++) {
             $progress = false; $still = [];
             foreach ($pending as $id) {
