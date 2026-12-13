@@ -89,7 +89,7 @@ require 'includes/header.php';
   </div>
   <div class="action-bar">
     <?php if ($p['url']): ?>
-      <a href="<?= h($p['url']) ?>" target="_blank" class="btn btn-secondary">&#8599; Website</a>
+      <a href="<?= h($p['url']) ?>" target="_blank" class="btn btn-secondary">Website</a>
     <?php endif; ?>
     <a href="project_form.php?id=<?= $id ?>" class="btn btn-ghost">Edit</a>
     <form method="post" action="project_delete.php" style="display:inline">
@@ -209,7 +209,7 @@ require 'includes/header.php';
           <td>
             <a href="funding_scheme_detail.php?id=<?= $f['funding_scheme_id'] ?>"><?= h($f['schemename']) ?></a>
             <?php if ($f['url']): ?>
-              <br><a href="<?= h($f['url']) ?>" target="_blank" style="font-size:.78rem;">&#8599; link</a>
+              <br><a href="<?= h($f['url']) ?>" target="_blank" style="font-size:.78rem;">link</a>
             <?php endif; ?>
           </td>
           <td><a href="organisation_detail.php?id=<?= $f['funderid'] ?>"><?= h($f['fundername']) ?></a></td>

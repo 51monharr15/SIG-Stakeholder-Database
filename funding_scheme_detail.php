@@ -44,7 +44,7 @@ require 'includes/header.php';
   </div>
   <div class="action-bar">
     <?php if ($fs['url']): ?>
-      <a href="<?= h($fs['url']) ?>" target="_blank" class="btn btn-secondary">&#8599; Scheme website</a>
+      <a href="<?= h($fs['url']) ?>" target="_blank" class="btn btn-secondary">Scheme website</a>
     <?php endif; ?>
     <a href="funding_scheme_form.php?id=<?= $id ?>" class="btn btn-ghost">Edit</a>
     <form method="post" action="funding_scheme_delete.php" style="display:inline">

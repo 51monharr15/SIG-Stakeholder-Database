@@ -445,3 +445,6 @@ form:has(> .btn-danger:not(.btn-danger-solid)) { margin-left: 1.25rem; }
 .todo-contacts { font-size: .85rem; }
 .keep-line { margin: .2rem 0 .8rem; } .keep-mins { width: 5.5rem; display: inline-block; }
 .suggest-line { margin: .4rem 0 .2rem; font-size: .9rem; } .suggest-line input { width: 14rem; }
+
+/* R46: links that open a new tab are marked ↗ */
+a[target="_blank"]:not(.orcid-badge):not(.no-arrow)::after { content: " \2197"; font-size: .85em; }

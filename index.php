@@ -51,7 +51,7 @@ require 'includes/header.php';
     <h1>Stroke Ecosystem — Stakeholder Map</h1>
     <div class="subtitle">Relationship intelligence for the Stroke Improvement Group · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">How this works</a></div>
   </div>
-  <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">&#8599; Visit the SIG Community<hr><br></a>
+  <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">Visit the SIG Community<hr><br></a>
 </div>
 
 <?php show_flash(); ?>

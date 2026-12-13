@@ -100,7 +100,7 @@ require 'includes/header.php';
   </div>
   <div class="action-bar">
     <?php if ($o['website']): ?>
-      <a href="<?= h($o['website']) ?>" target="_blank" class="btn btn-secondary">&#8599; Website</a>
+      <a href="<?= h($o['website']) ?>" target="_blank" class="btn btn-secondary">Website</a>
     <?php endif; ?>
     <a href="organisation_form.php?id=<?= $id ?>" class="btn btn-ghost">Edit</a>
     <form method="post" action="organisation_delete.php" style="display:inline">
@@ -250,7 +250,7 @@ require 'includes/header.php';
       </div>
       <?php if ($s['url']): ?>
         <div class="chain-meta">
-          <a href="<?= h($s['url']) ?>" target="_blank">&#8599; scheme link</a>
+          <a href="<?= h($s['url']) ?>" target="_blank">scheme link</a>
         </div>
       <?php endif; ?>
     </div>
