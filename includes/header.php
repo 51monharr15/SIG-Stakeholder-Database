@@ -7,7 +7,8 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= htmlspecialchars($pageTitle) ?> — Stroke Ecosystem</title>
-  <link rel="stylesheet"  href="/stakeholders/css/style.css">
+  <?php $appBuild = trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')) ?: 'dev'; ?>
+  <link rel="stylesheet"  href="/stakeholders/css/style.css?v=<?= htmlspecialchars($appBuild) ?>">
 </head>
 <body>
 <nav class="site-nav">

@@ -359,7 +359,7 @@ footer.site-footer {
 .orcid-list { margin: .3rem 0 .8rem 1.1rem; font-size: .9rem; }
 .orcid-list li { margin-bottom: .25rem; }
 .orcid-source { font-size: .8rem; color: var(--muted); }
-#map { height: calc(100vh - 220px); min-height: 420px; border-radius: var(--radius); box-shadow: var(--shadow); }
+div#map { height: calc(100vh - 220px); min-height: 420px; border-radius: var(--radius); box-shadow: var(--shadow); }
 .map-filters { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin-bottom: .6rem; }
 .map-filters select { max-width: 16rem; }
 .map-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .85rem; margin: .5rem 0; }
@@ -410,7 +410,6 @@ footer.site-footer {
 .todo-actions form { margin: 0 .2rem .2rem 0; }
 .checkbox-line { display: flex; gap: .4rem; align-items: center; font-size: .9rem; margin: .2rem 0 .7rem; }
 .help-toc li { break-inside: avoid; }
-@media (max-width: 40rem) { .help-toc ol { columns: 1; } }
 .link-picker { position: relative; max-width: 28rem; }
 .link-picker-list { max-height: 16rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; margin-top: .3rem; }
 .link-picker-list a { display: block; padding: .3rem .6rem; text-decoration: none; }
@@ -430,3 +429,8 @@ footer.site-footer {
 .tick-search { margin-bottom: .3rem; }
 .map-filters { position: relative; z-index: 1100; }
 .link-picker-list a[hidden] { display: none; }
+
+/* R43: destructive buttons are small, outlined and set apart from everyday buttons */
+.btn-danger:not(.btn-danger-solid) { background: transparent !important; color: var(--danger) !important; border: 1px solid currentColor !important; font-size: .78rem !important; padding: .12rem .45rem !important; }
+form:has(> .btn-danger:not(.btn-danger-solid)) { margin-left: 1.25rem; }
+.action-bar form:has(> .btn-danger) { margin-left: 2.5rem; }

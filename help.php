@@ -44,6 +44,7 @@ require 'includes/header.php';
 </div>
 
 <div class="help">
+<p><strong>New here?</strong> <a href="start.php">Getting started</a> is the five-minute version.</p>
 
 <h2 id="about">1. What this is</h2>
 <p>A map of the stroke ecosystem around the Stroke Improvement Group (SIG): the <a href="persons.php">people</a>, <a href="organisations.php">organisations</a>, <a href="projects.php">projects</a>, <a href="frameworks.php">frameworks</a>, <a href="funding_schemes.php">funding schemes</a> and <a href="domains.php">domains</a> involved, and how they connect. The <a href="map.php">map</a> shows where people and organisations are.</p>

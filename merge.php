@@ -78,7 +78,7 @@ require 'includes/header.php';
 <form method="POST">
   <?= csrf_field() ?>
   <input type="hidden" name="keep" value="<?= $keep ?>"><input type="hidden" name="remove" value="<?= $remove ?>"><input type="hidden" name="confirm" value="1">
-  <button class="btn btn-danger" onclick="return confirm('Merge entry <?= $remove ?> into <?= $keep ?> and delete <?= $remove ?>?')">Merge <?= $remove ?> into <?= $keep ?></button>
+  <button class="btn btn-danger btn-danger-solid" onclick="return confirm('Merge entry <?= $remove ?> into <?= $keep ?> and delete <?= $remove ?>?')">Merge <?= $remove ?> into <?= $keep ?></button>
 </form>
 <?php endif; ?>
 <?php require 'includes/footer.php'; ?>
