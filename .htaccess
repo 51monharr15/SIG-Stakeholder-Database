@@ -22,6 +22,6 @@ Require valid-user
 
 # Pages that must work without the site password: signing in, following a claim link, agreeing to sign up,
 # and the "stop messages" link in emails. They show nothing from the database.
-<FilesMatch "^(login|logout|auth_email|auth_start|auth_callback|invite|unsubscribe|agree|choose_entry)\.php$|^style\.css$">
+<FilesMatch "^(login|logout|auth_email|auth_start|auth_callback|invite|unsubscribe|agree|choose_entry|forget)\.php$|^style\.css$">
     Require all granted
 </FilesMatch>

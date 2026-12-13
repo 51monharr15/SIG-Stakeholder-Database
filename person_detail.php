@@ -487,4 +487,5 @@ require 'includes/header.php';
   <?php endif; ?>
 </div>
 
+<p class="field-hint"><a href="forget.php?person_id=<?= (int)$p['person_id'] ?>">Remove me from this register</a> <?= help_link('removal') ?></p>
 <?php require 'includes/footer.php'; ?>

@@ -68,7 +68,7 @@ require 'includes/header.php';
 <?php if ($me): ?><p class="field-hint">You're signed in as <?= h(user_label($me)) ?>. <a href="account.php">Your account</a>.</p><?php endif; ?>
 
 <h2 id="signing-up">4. Signing up</h2>
-<p>The first time you sign in, you agree that the Stroke Improvement Group may email you about genuine things: your entry, the running of this database, and news connected to its purpose, which is stroke research and peer support. If you don't agree, you're not signed up and you're signed out. That's all: if someone has added you to the database, your entry stays as it is.</p>
+<p>The first time you sign in, you agree that the Stroke Improvement Group may contact you to keep this database aligned to its purpose: about your entry, how the database is run, and news connected to that purpose, which is stroke research and peer support. If you don't agree, you're not signed up and you're signed out. That's all: if someone has added you to the database, your entry stays as it is.</p>
 <p>Once signed up, you choose whether other users can <a href="#messaging">message</a> you.</p>
 
 <h2 id="claiming"><span id="invites"></span>5. Claiming your entry</h2>
@@ -160,7 +160,10 @@ require 'includes/header.php';
 <p>Nothing sneaky: no tracking, no advertising, no analytics, nothing shared with any other website or company. It's thrown away when you sign out, when you close your browser, after 30 minutes without use (5 on a shared computer), and after 8 hours in any case.</p>
 <p>If your browser blocks cookies, reading still works but signing in won't. The sign-in page tells you if that's happening.</p>
 
+<p id="removal"><strong>Being removed.</strong> Every entry has a "Remove me from this register" link, and anyone can ask from the <a href="forget.php">removal page</a>. We email a confirmation link to the address you give; once you click it, if that address is on your entry, your entry is forgotten straight away. Otherwise an administrator checks first. A forgotten entry reads "Person forgotten by request": name, contact details, ORCID iD, town, photo, notes and role titles are removed, any sign-in is deleted, and earlier copies in our records are cleared. We keep only a scrambled form of your email address (and ORCID iD), so you aren't added again.</p>
+
 <h2 id="privacy">18. What we hold, and what we don't</h2>
+<p>This register lists people professionally or otherwise involved in stroke. Some entries were started from publicly available sources, for example university staff pages and published papers. Being listed has no effect on you beyond appearing in this who's who. If you'd rather not be listed, <a href="forget.php">ask to be removed</a>, though you may then miss opportunities that come from being in it. The register is run by Simon Harris as the Stroke Improvement Group.</p>
 <ul>
   <li><strong>For the map, a town,</strong> never a home address.</li>
   <li><strong>Contact details:</strong> email, phone and postal address where they've been given, shown only to the people listed in <a href="#contact-details">who sees contact details</a>.</li>

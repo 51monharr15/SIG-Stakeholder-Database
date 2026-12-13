@@ -65,7 +65,7 @@ function site_password_gate(): void {
     $cfg = auth_config()['site_password'] ?? null;
     if (!is_array($cfg) || empty($cfg['file'])) return;
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    $public = ['login.php', 'logout.php', 'auth_email.php', 'auth_start.php', 'auth_callback.php', 'invite.php', 'unsubscribe.php', 'agree.php', 'choose_entry.php'];
+    $public = ['login.php', 'logout.php', 'auth_email.php', 'auth_start.php', 'auth_callback.php', 'invite.php', 'unsubscribe.php', 'agree.php', 'choose_entry.php', 'forget.php'];
     if (in_array($script, $public, true)) return;
     $u = current_user();
     if ($u && !empty($u['person_id']) && feature('password_skip', $u)) return;

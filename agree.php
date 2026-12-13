@@ -24,7 +24,7 @@ require 'includes/header.php';
 ?>
 <div class="page-header"><h1>One thing before you start</h1></div>
 <div class="card login-box"><div class="card-body">
-  <p>To sign up, you agree that the Stroke Improvement Group may email you about genuine things: your entry, the running of this database, and news connected to its purpose, which is stroke research and peer support. We don't sell or pass on your address.</p>
+  <p>By signing up, you agree that the Stroke Improvement Group may contact you to keep this database aligned to its purpose: about your entry, how the database is run, and news connected to that purpose, which is stroke research and peer support. We don't sell or pass on your address.</p>
   <p>Once you're signed up, you choose whether other users can message you. They never see your address unless you reply.</p>
   <p>If you'd rather not, nothing else changes: if someone has added you to the database, your entry stays as it is. <a href="help.php#privacy">What we hold and who sees it</a>.</p>
   <form method="POST" class="inline-form"><?= csrf_field() ?><button class="btn btn-primary" name="agree" value="1">I agree, sign me up</button></form>

@@ -51,6 +51,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($t['kind'] === 'not_me' && $do === 'release') {
         $pdo->prepare('UPDATE users SET person_id = NULL WHERE person_id = ?')->execute([$pid]);
         $outcome = 'Claim released: the entry can be claimed again';
+    } elseif ($t['kind'] === 'forget_check' && $do === 'forget') {
+        forget_person($pdo, $pid, (string)($data['email'] ?? ''));
+        $outcome = 'Entry forgotten';
     } elseif ($t['kind'] === 'email_not_me' && $do === 'delete_entry') {
         if (!person_is_bare($pdo, $pid)) {
             $outcome = 'Not deleted: the entry has something on it now';
@@ -120,6 +123,7 @@ $buttons = [
     'email_not_me'  => ['ok' => 'Acknowledged', 'restore' => 'Put the email back'],
     'self_merge'    => ['ok' => 'Acknowledged'],
     'self_join'     => ['ok' => 'Acknowledged', 'remove' => 'Remove this connection'],
+    'forget_check'  => ['forget' => 'Forget this entry', 'reject' => 'Turn down'],
 ];
 $scopeLink = function (array $t): string {
     if (!$t['scope_type']) return 'Superadmins';

@@ -53,7 +53,7 @@ require 'includes/header.php';
   <div class="card-body">
     <p>Anyone with the site password can read everything. Sign in to edit your own entry, and anything you're an admin of. <a href="help.php#signing-in">How signing in works</a>.</p>
     <?php if (feature_setting('agreement') === 'everyone'): ?>
-      <p>Signing up means you agree we may email you about genuine things: your entry, the running of this database, and news connected to its purpose. <a href="help.php#privacy">More</a></p>
+      <p>By signing up, you agree that we may contact you to keep this database aligned to its purpose. <a href="help.php#signing-up">More</a></p>
     <?php endif; ?>
     <label class="checkbox-line">
       <select id="keep-box" class="form-control">

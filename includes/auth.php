@@ -10,6 +10,7 @@
 
 require_once __DIR__ . '/switches.php';
 require_once __DIR__ . '/claims.php';
+require_once __DIR__ . '/forget.php';
 
 function auth_config(): array {
     static $cfg = null;

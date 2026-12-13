@@ -85,7 +85,9 @@ function send_claim_link(PDO $pdo, array $p, string $to, bool $typed): bool {
           . "The Stroke Improvement Group stakeholder database has an entry for you. Someone has asked for this link to be sent to you so that you can claim the entry and keep it up to date.\n\n"
           . "To claim it, open this link and sign in any way you like (an email link, ORCID or LinkedIn):\n\n$link\n\n"
           . "The link works once and lasts 30 days. A five-minute guide: " . auth_url('start.php') . "\n\n"
-          . "If this wasn't you, or you're not interested, ignore this email. Nothing changes.\n";
+          . "If this wasn't you, or you're not interested, ignore this email. Nothing changes.\n\n"
+          . "This register lists people professionally or otherwise involved in stroke. Some entries were started from publicly available sources, for example university staff pages and published papers. "
+          . "If you'd rather not be listed, you can ask to be removed: " . auth_url('forget.php?person_id=' . (int)$p['person_id']) . "\n";
     return send_email($to, 'Your entry in the Stroke Improvement Group stakeholder database', $text);
 }
 

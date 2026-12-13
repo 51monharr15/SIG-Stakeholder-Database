@@ -75,6 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $categoryIds = array_values(array_unique(array_merge(array_diff($categoryIds, $selfOnly), array_intersect($already, $selfOnly))));
     }
 
+    $selfEditing = ($cu = current_user()) && $editing && (int)$cu['person_id'] === $id;
+    if (!$selfEditing && on_do_not_list($pdo, $person['email'], $person['orcid'])) {
+        $errors[] = 'That email address or ORCID iD belongs to someone who asked to be removed from this register, so it can\'t be added.';
+    }
     if ($person['full_name'] === '') {
         $errors[] = 'Full name is required.';
     }
