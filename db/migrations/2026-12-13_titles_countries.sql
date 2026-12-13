@@ -22,18 +22,20 @@ WHERE title_before IS NULL AND title_after IS NULL AND (full_name REGEXP @pre OR
 -- One spelling for each country, and one place only
 INSERT INTO edit_log (page, entity_type, entity_id, action, before_json)
   SELECT 'migration', 'person', person_id, 'tidy_country', JSON_OBJECT('country', country) FROM persons
-  WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM');
+  WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM','Norway / Europe','UK / Europe','Switzerland / Europe','Unknown');
 INSERT INTO edit_log (page, entity_type, entity_id, action, before_json)
   SELECT 'migration', 'organisation', organisation_id, 'tidy_country', JSON_OBJECT('country', country) FROM organisations
-  WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM');
+  WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM','Norway / Europe','UK / Europe','Switzerland / Europe','Unknown');
 
 UPDATE persons SET country = CASE country
   WHEN 'UK' THEN 'United Kingdom' WHEN 'USA' THEN 'United States' WHEN 'Scotland (UK)' THEN 'Scotland' WHEN 'World' THEN 'Global'
   WHEN 'Global / India' THEN 'India' WHEN 'New Zealand / Global' THEN 'New Zealand' WHEN 'Netherlands / Europe' THEN 'Netherlands'
-  WHEN 'USA / Global' THEN 'United States' WHEN 'Brazil / LATAM' THEN 'Brazil' ELSE country END
-WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM');
+  WHEN 'USA / Global' THEN 'United States' WHEN 'Brazil / LATAM' THEN 'Brazil' WHEN 'Norway / Europe' THEN 'Norway'
+  WHEN 'UK / Europe' THEN 'United Kingdom' WHEN 'Switzerland / Europe' THEN 'Switzerland' WHEN 'Unknown' THEN NULL ELSE country END
+WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM','Norway / Europe','UK / Europe','Switzerland / Europe','Unknown');
 UPDATE organisations SET country = CASE country
   WHEN 'UK' THEN 'United Kingdom' WHEN 'USA' THEN 'United States' WHEN 'Scotland (UK)' THEN 'Scotland' WHEN 'World' THEN 'Global'
   WHEN 'Global / India' THEN 'India' WHEN 'New Zealand / Global' THEN 'New Zealand' WHEN 'Netherlands / Europe' THEN 'Netherlands'
-  WHEN 'USA / Global' THEN 'United States' WHEN 'Brazil / LATAM' THEN 'Brazil' ELSE country END
-WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM');
+  WHEN 'USA / Global' THEN 'United States' WHEN 'Brazil / LATAM' THEN 'Brazil' WHEN 'Norway / Europe' THEN 'Norway'
+  WHEN 'UK / Europe' THEN 'United Kingdom' WHEN 'Switzerland / Europe' THEN 'Switzerland' WHEN 'Unknown' THEN NULL ELSE country END
+WHERE country IN ('UK','USA','Scotland (UK)','World','Global / India','New Zealand / Global','Netherlands / Europe','USA / Global','Brazil / LATAM','Norway / Europe','UK / Europe','Switzerland / Europe','Unknown');
