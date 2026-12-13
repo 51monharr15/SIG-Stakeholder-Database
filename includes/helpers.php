@@ -563,6 +563,42 @@ function delete_person_photo(int $personId): void {
     }
 }
 
+/* ---------- Names: "sort as" ---------- */
+
+/**
+ * Best guess at how a name sorts alphabetically. The full name is always kept exactly as written;
+ * this is only for ordering, and people can correct it on the entry.
+ * For example "Dr Frederike van Wijck" sorts as "Wijck, Frederike van"; "Zhang Wei" stays "Zhang Wei" (family name first).
+ */
+function name_sort_key(string $full): string {
+    $n = trim(preg_replace('/\s+/u', ' ', $full));
+    if ($n === '') return '';
+    $n = trim(preg_replace('/,.*$/u', '', $n)); // ", PhD" and the like
+    $t = explode(' ', $n);
+    $titles = ['dr', 'dr.', 'prof', 'prof.', 'professor', 'mr', 'mr.', 'mrs', 'mrs.', 'ms', 'ms.', 'miss', 'mx', 'sir', 'dame', 'rev', 'revd', 'lady', 'lord'];
+    while (count($t) > 1 && in_array(mb_strtolower($t[0]), $titles, true)) array_shift($t);
+    $post = '/^(phd|md|mbe|obe|cbe|frcp|frcs|mrcp|msc|bsc|ba|ma|rn|frse|fmedsci|dphil|mbbs|mbchb|jr|jr\.|sr|sr\.|ii|iii)$/i';
+    while (count($t) > 1 && preg_match($post, end($t))) array_pop($t);
+    if (count($t) === 1) return $t[0];
+    // Family name first (common Chinese family names, two-part names only)
+    $cn = ['zhang','wang','li','liu','chen','yang','huang','zhao','zhou','wu','xu','sun','zhu','hu','guo','he','gao','lin','luo','zheng','liang','xie','song','tang','han','feng','deng','cao','peng','zeng','xiao','tian','dong','pan','yuan','cai','jiang','du','ye','cheng','su','ding','ren','shen','yao'];
+    if (count($t) === 2 && in_array(mb_strtolower($t[0]), $cn, true) && !in_array(mb_strtolower($t[1]), $cn, true)) return implode(' ', $t);
+    $particles = ['van','von','de','da','di','du','del','della','der','den','la','le','ten','ter','bin','binti','al','el','dos','das','do','af','av'];
+    $last  = array_pop($t);
+    $parts = [];
+    while (count($t) > 1 && in_array(mb_strtolower(end($t)), $particles, true)) array_unshift($parts, array_pop($t));
+    return $last . ', ' . implode(' ', array_merge($t, $parts));
+}
+
+/** Fills "sort as" for any entry that hasn't got one yet. */
+function fill_missing_sort_keys(PDO $pdo): void {
+    try {
+        $rows = $pdo->query("SELECT person_id, full_name FROM persons WHERE sort_as IS NULL OR sort_as = ''")->fetchAll(PDO::FETCH_ASSOC);
+        $up = $pdo->prepare('UPDATE persons SET sort_as = ? WHERE person_id = ?');
+        foreach ($rows as $r) $up->execute([name_sort_key((string)$r['full_name']), (int)$r['person_id']]);
+    } catch (Throwable $e) { /* column not added yet */ }
+}
+
 /* ===== Sign-in and permissions (added 2026-12-12) ===== */
 require_once __DIR__ . '/auth.php';
 if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {

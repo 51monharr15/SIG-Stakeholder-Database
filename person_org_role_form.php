@@ -1,7 +1,7 @@
 <?php
 // stakeholders/person_org_role_form.php
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $id       = isset($_GET['id']) ? (int)$_GET['id'] : 0; // person_org_role_id when editing

@@ -1,6 +1,6 @@
 <?php // stakeholders/message.php — send a message to one person, or (admins) to everyone in an organisation or project
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $me = current_user();

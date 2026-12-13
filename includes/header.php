@@ -27,6 +27,8 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
     <?php $navUser = function_exists('current_user') ? current_user() : null; ?>
     <?php if ($navUser): ?>
       <a href="/stakeholders/account.php"><?= htmlspecialchars(user_label($navUser)) ?></a>
+      <?php $navTodo = (function_exists('todo_open_count') && isset($pdo)) ? todo_open_count($pdo) : 0; ?>
+      <?php if ($navTodo > 0): ?><a href="/stakeholders/todo.php" class="nav-badge-link" title="Items waiting for an admin">To-do <span class="nav-badge"><?= $navTodo ?></span></a><?php endif; ?>
       <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php">Admins</a><?php endif; ?>
       <a href="/stakeholders/logout.php">Sign out</a>
     <?php else: ?>
@@ -48,6 +50,5 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <?php endif; ?>
 </nav>
 <div class="container">
-<?php if (function_exists('auth_test_mode_banner')) echo auth_test_mode_banner(); ?>
 
 

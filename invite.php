@@ -1,6 +1,6 @@
 <?php // stakeholders/invite.php — a claim link: remember it, then sign in
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $token = (string)($_GET['t'] ?? '');

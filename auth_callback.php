@@ -1,6 +1,6 @@
 <?php // stakeholders/auth_callback.php — ORCID, Google or LinkedIn send the browser back here
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $o = $_SESSION['oauth'] ?? null;

@@ -1,6 +1,6 @@
 <?php // stakeholders/help.php — how the stakeholder database works: access, permissions, structure
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $me = current_user();

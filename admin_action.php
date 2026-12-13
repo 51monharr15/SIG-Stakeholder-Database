@@ -1,6 +1,6 @@
 <?php // stakeholders/admin_action.php — grant and remove admin rights, make invites (POST only)
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('index.php');
@@ -71,13 +71,37 @@ switch ($action) {
         if ($me['person_id']) $deny('You already have an entry.');
         $name = trim((string)($_POST['full_name'] ?? '')) ?: (string)$me['display_name'];
         if ($name === '') $deny('Enter your name.');
-        $pdo->prepare('INSERT INTO persons (full_name, created_by_user_id) VALUES (?, ?)')->execute([$name, $me['user_id']]);
+        // Fill in what the sign-in services have confirmed: ORCID iD (if nobody else has it) and email address
+        $st = $pdo->prepare("SELECT provider_subject FROM user_logins WHERE user_id = ? AND provider = 'orcid' LIMIT 1");
+        $st->execute([$me['user_id']]);
+        $myOrcid = (string)$st->fetchColumn();
+        if ($myOrcid !== '') { $st = $pdo->prepare('SELECT 1 FROM persons WHERE orcid = ?'); $st->execute([$myOrcid]); if ($st->fetchColumn()) $myOrcid = ''; }
+        $myEmail = user_verified_emails($pdo, (int)$me['user_id'])[0] ?? null;
+        $pdo->prepare('INSERT INTO persons (full_name, sort_as, orcid, email, created_by_user_id) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$name, name_sort_key($name), $myOrcid ?: null, $myEmail, $me['user_id']]);
         $newPid = (int)$pdo->lastInsertId();
         $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$newPid, $me['user_id']]);
         record_claim($pdo, $newPid, (int)$me['user_id'], 'created own entry', sender_email($pdo, $me));
         $log('create_my_entry', 'person', $newPid, ['full_name' => $name]);
         set_flash('success', 'Your entry is created. Add your details below.');
         redirect('person_form.php?id=' . $newPid);
+
+    case 'set_switch':
+        if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
+        $f = (string)($_POST['feature'] ?? '');
+        if (!isset(feature_list()[$f])) $deny('Unknown feature.');
+        $v = (string)($_POST['value'] ?? '');
+        if ($v === 'users') {
+            $ids = array_values(array_filter(array_map('intval', (array)($_POST['users'] ?? []))));
+            $v = $ids ? 'users:' . implode(',', $ids) : 'superadmins';
+        } elseif (!in_array($v, ['off', 'superadmins', 'everyone'], true)) {
+            $deny('Unknown setting.');
+        }
+        $pdo->prepare('INSERT INTO app_settings (name, value, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by)')
+            ->execute(['feature.' . $f, $v, $me['user_id']]);
+        $log('set_switch', null, 0, ['feature' => $f, 'value' => $v]);
+        set_flash('success', 'Saved: ' . feature_list()[$f] . ' is now ' . feature_label($v) . '.');
+        break;
 
     default:
         $deny('Unknown action.');

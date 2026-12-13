@@ -1,6 +1,6 @@
 <?php // stakeholders/auth_start.php — sends the browser to ORCID, Google or LinkedIn
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $key = (string)($_GET['provider'] ?? '');
@@ -10,6 +10,7 @@ if (!isset($providers[$key])) {
     redirect('login.php');
 }
 $p = $providers[$key];
+$_SESSION['shared_pending'] = !empty($_GET['shared']) ? 1 : 0;
 $state = random_token();
 $_SESSION['oauth'] = ['state' => $state, 'provider' => $key, 'at' => time()];
 $params = [

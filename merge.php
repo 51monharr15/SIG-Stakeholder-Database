@@ -1,6 +1,6 @@
 <?php // stakeholders/merge.php — merge duplicate person entries (superadmins)
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if (!is_superadmin()) { set_flash('danger', 'Only superadmins can merge entries.'); redirect('index.php'); }
@@ -36,66 +36,11 @@ if ($keep && $remove) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error && $k && $r && !empty($_POST['confirm'])) {
     csrf_check();
-    $pdo->beginTransaction();
     try {
-        // Fill the kept entry's blank fields from the removed one; join the notes
-        $fields = ['preferred_name', 'country', 'email', 'phone', 'address', 'town', 'latitude', 'longitude', 'photo_file'];
-        $orcid = $k['orcid'] ?: $r['orcid'];
-        $pdo->prepare('UPDATE persons SET orcid = NULL WHERE person_id = ?')->execute([$remove]); // ORCID iDs must stay unique
-        $set = []; $vals = [];
-        foreach ($fields as $f) {
-            if (array_key_exists($f, $k) && ($k[$f] === null || $k[$f] === '') && $r[$f] !== null && $r[$f] !== '') { $set[] = "`$f` = ?"; $vals[] = $r[$f]; }
-        }
-        $set[] = 'orcid = ?'; $vals[] = $orcid;
-        if (trim((string)$r['notes']) !== '' && trim((string)$r['notes']) !== trim((string)$k['notes'])) {
-            $set[] = 'notes = ?'; $vals[] = trim(trim((string)$k['notes']) . "\n\n[Merged from entry $remove] " . trim((string)$r['notes']));
-        }
-        $vals[] = $keep;
-        $pdo->prepare('UPDATE persons SET ' . implode(', ', $set) . ' WHERE person_id = ?')->execute($vals);
-
-        // Move a photo file across if the kept entry had none
-        if (empty($k['photo_file']) && !empty($r['photo_file'])) {
-            $ext = pathinfo($r['photo_file'], PATHINFO_EXTENSION);
-            $new = 'person_' . $keep . '.' . $ext;
-            @rename(photo_dir() . '/' . $r['photo_file'], photo_dir() . '/' . $new);
-            $pdo->prepare('UPDATE persons SET photo_file = ? WHERE person_id = ?')->execute([$new, $keep]);
-        }
-
-        // Re-point every link to the kept entry
-        $pdo->prepare('UPDATE person_organisation_roles SET person_id = ? WHERE person_id = ?')->execute([$keep, $remove]);
-        $pdo->prepare('UPDATE person_project_roles SET person_id = ? WHERE person_id = ?')->execute([$keep, $remove]);
-        $pdo->prepare("UPDATE IGNORE entity_domains SET entity_id = ? WHERE entity_type = 'person' AND entity_id = ?")->execute([$keep, $remove]);
-        $pdo->prepare("DELETE FROM entity_domains WHERE entity_type = 'person' AND entity_id = ?")->execute([$remove]);
-        $pdo->prepare("UPDATE IGNORE entity_sources SET entity_id = ? WHERE entity_type = 'person' AND entity_id = ?")->execute([$keep, $remove]);
-        $pdo->prepare("DELETE FROM entity_sources WHERE entity_type = 'person' AND entity_id = ?")->execute([$remove]);
-        $pdo->prepare('INSERT IGNORE INTO person_category_links (person_id, category_id) SELECT ?, category_id FROM person_category_links WHERE person_id = ?')->execute([$keep, $remove]);
-        $pdo->prepare('UPDATE user_invites SET person_id = ? WHERE person_id = ?')->execute([$keep, $remove]);
-        $pdo->prepare('UPDATE person_claims SET person_id = ? WHERE person_id = ?')->execute([$keep, $remove]);
-        $pdo->prepare('UPDATE message_log SET recipient_person_id = ? WHERE recipient_person_id = ?')->execute([$keep, $remove]);
-
-        // Sign-ins: if only the removed entry was claimed, the kept one inherits it.
-        // If both were claimed by different users, the removed one's sign-ins and admin rights join the kept one's user.
-        $uk = $pdo->prepare('SELECT user_id FROM users WHERE person_id = ?'); $uk->execute([$keep]);   $userKeep = (int)$uk->fetchColumn();
-        $ur = $pdo->prepare('SELECT user_id FROM users WHERE person_id = ?'); $ur->execute([$remove]); $userRemove = (int)$ur->fetchColumn();
-        if ($userRemove && !$userKeep) {
-            $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$keep, $userRemove]);
-        } elseif ($userRemove && $userKeep && $userRemove !== $userKeep) {
-            $pdo->prepare('UPDATE user_logins SET user_id = ? WHERE user_id = ?')->execute([$userKeep, $userRemove]);
-            $pdo->prepare('INSERT IGNORE INTO user_org_admins (user_id, organisation_id, granted_by) SELECT ?, organisation_id, granted_by FROM user_org_admins WHERE user_id = ?')->execute([$userKeep, $userRemove]);
-            $pdo->prepare('INSERT IGNORE INTO user_project_admins (user_id, project_id, granted_by) SELECT ?, project_id, granted_by FROM user_project_admins WHERE user_id = ?')->execute([$userKeep, $userRemove]);
-            $sa = $pdo->prepare('SELECT is_superadmin FROM users WHERE user_id = ?'); $sa->execute([$userRemove]);
-            if ((int)$sa->fetchColumn() === 1) $pdo->prepare('UPDATE users SET is_superadmin = 1 WHERE user_id = ?')->execute([$userKeep]);
-            $pdo->prepare('DELETE FROM users WHERE user_id = ?')->execute([$userRemove]);
-        }
-
-        $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, before_json, after_json) VALUES (?,?,?,?,?,?,?)')
-            ->execute([current_user_id(), 'merge.php', 'person', $keep, 'merge', json_encode(['kept' => $k, 'removed' => $r], JSON_UNESCAPED_UNICODE), json_encode($load($keep), JSON_UNESCAPED_UNICODE)]);
-        $pdo->prepare('DELETE FROM persons WHERE person_id = ?')->execute([$remove]);
-        $pdo->commit();
+        merge_persons($pdo, $keep, $remove, 'merge.php');
         set_flash('success', "Merged: entry $remove is now part of entry $keep, and has been removed.");
         redirect('person_detail.php?id=' . $keep);
     } catch (Throwable $e) {
-        $pdo->rollBack();
         error_log('merge: ' . $e->getMessage());
         $error = 'The merge didn\'t complete, and nothing was changed. (' . $e->getMessage() . ')';
     }

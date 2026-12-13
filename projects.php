@@ -1,7 +1,7 @@
 <?php
 // stakeholders/projects.php — canonical filename projects.php (lowercase for Linux)
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $search = trim($_GET['q']    ?? '');

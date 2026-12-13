@@ -1,6 +1,6 @@
 <?php // stakeholders/map.php — people and organisations on an OpenStreetMap map
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 // People: own town if set, otherwise their first organisation that has a map position

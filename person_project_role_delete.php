@@ -1,7 +1,7 @@
 <?php
 // stakeholders/person_project_role_delete.php
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

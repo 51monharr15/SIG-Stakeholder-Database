@@ -1,8 +1,8 @@
 <?php // stakeholders/logout.php
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
-unset($_SESSION['uid']);
+$_SESSION = [];
 session_regenerate_id(true);
 set_flash('success', 'Signed out. You can still read everything.');
 redirect('index.php');

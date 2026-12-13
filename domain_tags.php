@@ -1,6 +1,6 @@
 <?php // stakeholders/domain_tags.php — list all entity–domain tag assignments
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $tags = $pdo->query('

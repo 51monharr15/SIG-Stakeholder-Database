@@ -1,6 +1,6 @@
 <?php // stakeholders/person_project_roles.php — list all person–project roles
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $roles = $pdo->query('

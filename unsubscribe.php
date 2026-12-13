@@ -1,6 +1,6 @@
 <?php // stakeholders/unsubscribe.php — "stop messages" link at the foot of every message
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $pid = (int)($_GET['p'] ?? 0);

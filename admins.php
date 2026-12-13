@@ -1,6 +1,6 @@
 <?php // stakeholders/admins.php — superadmins and everyone who has signed in (superadmins only)
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if (!is_superadmin()) { set_flash('danger', 'Only superadmins can see this page.'); redirect('index.php'); }
@@ -20,8 +20,7 @@ $breadcrumbs = [['label' => 'Admins']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Admins</h1>
-  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a> · <a href="help.php#test-mode">Test mode</a></div>
-  <div class="subtitle">Sign-in checks are <?= auth_enforced() ? '<strong>on</strong>' : '<strong>in test mode</strong> (nothing is refused yet; refusals are logged)' ?>.</div></div></div>
+  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a> · <a href="#switches">Release switches</a></div></div></div>
 <?php show_flash(); ?>
 
 <div class="table-wrap">
@@ -105,7 +104,42 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
         <td><?= h($l['changed_at']) ?></td><td><?= h($l['who']) ?></td>
         <td><?= h($l['action']) ?> · <?= h($l['page']) ?></td>
         <td><?= h(trim($l['entity_type'] . ' ' . $l['entity_id'])) ?></td>
-        <td><?= $l['allowed'] ? '' : '<span class="text-warning">would be refused</span>' ?></td>
+        <td><?= $l['allowed'] ? '' : '<span class="text-warning">refused</span>' ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="rel-section" id="switches">
+  <h2><span>Release switches <?= help_link('release-switches') ?></span></h2>
+  <p class="field-hint">New features start on for superadmins only. Try them, then widen them here.</p>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Feature</th><th>Who has it</th></tr></thead>
+    <tbody>
+    <?php $allUsers = all_users($pdo); foreach (feature_list() as $fname => $fdesc): $cur = feature_setting($fname);
+          $named = strpos($cur, 'users:') === 0 ? array_map('intval', explode(',', substr($cur, 6))) : []; ?>
+      <tr>
+        <td><?= h($fdesc) ?></td>
+        <td>
+          <form method="POST" action="admin_action.php" class="switch-form">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="set_switch">
+            <input type="hidden" name="feature" value="<?= h($fname) ?>">
+            <input type="hidden" name="back" value="admins.php#switches">
+            <select name="value" onchange="this.form.querySelector('.switch-users').hidden = this.value !== 'users'">
+              <?php foreach (['off' => 'Off', 'superadmins' => 'Superadmins only', 'users' => 'Superadmins and these people', 'everyone' => 'Everyone'] as $v => $lbl): ?>
+                <option value="<?= $v ?>" <?= ($v === 'users' ? $named : $cur === $v) ? 'selected' : '' ?>><?= $lbl ?></option>
+              <?php endforeach; ?>
+            </select>
+            <select name="users[]" multiple size="4" class="switch-users" <?= $named ? '' : 'hidden' ?> title="Hold Ctrl to pick several">
+              <?php foreach ($allUsers as $au): ?>
+                <option value="<?= (int)$au['user_id'] ?>" <?= in_array((int)$au['user_id'], $named, true) ? 'selected' : '' ?>><?= h($au['label']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <button class="btn btn-sm btn-secondary">Save</button>
+          </form>
+        </td>
       </tr>
     <?php endforeach; ?>
     </tbody>

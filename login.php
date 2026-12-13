@@ -1,6 +1,6 @@
 <?php // stakeholders/login.php — choose how to sign in
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if (!empty($_GET['next'])) $_SESSION['login_next'] = (string)$_GET['next'];
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $token = random_token();
             $pdo->prepare('INSERT INTO email_login_tokens (token_hash, email, requested_ip, expires_at) VALUES (?,?,?, NOW() + INTERVAL 30 MINUTE)')
                 ->execute([hash('sha256', $token), $email, $ip]);
-            $link = auth_url('auth_email.php?t=' . $token);
+            $link = auth_url('auth_email.php?t=' . $token . (!empty($_POST['shared']) ? '&s=1' : ''));
             $text = "Use this link to sign in to the Stroke Ecosystem stakeholder database:\n\n$link\n\n"
                   . "It works once and expires in 30 minutes. If you didn't ask for it, ignore this email.\n";
             if (send_email($email, 'Your sign-in link', $text)) {
@@ -43,14 +43,27 @@ $breadcrumbs = [['label' => 'Sign in']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><h1>Sign in</h1></div>
+<?php if (!empty($_SESSION['timed_out'])): unset($_SESSION['timed_out']); ?>
+  <div class="alert alert-info">You were signed out because the page wasn't used for a while. Sign in again to carry on.</div>
+<?php endif; ?>
 <?php show_flash(); ?>
+<div class="alert alert-warning" id="cookie-warning" hidden>Your browser is blocking cookies for this site, so signing in won't work. Allow cookies for stroke.logicalmodel.net, then reload this page. <a href="help.php#cookies">Why we need one cookie</a>.</div>
 <div class="card login-box">
   <div class="card-body">
     <p>Anyone with the site password can read everything. Sign in to edit your own entry, and anything you're an admin of. <a href="help.php#signing-in">How signing in works</a>.</p>
-    <?php foreach ($providers as $key => $p): ?>
-      <a class="btn btn-ghost" href="auth_start.php?provider=<?= h($key) ?>">Sign in with <?= h($p['label']) ?></a>
-    <?php endforeach; ?>
-    <?php if ($providers): ?><div class="login-or">or get a link by email</div><?php endif; ?>
+    <?php if (feature_setting('agreement') === 'everyone'): ?>
+      <p>Signing up means you agree we may email you about genuine things: your entry, the running of this database, and news connected to its purpose. <a href="help.php#privacy">More</a></p>
+    <?php endif; ?>
+    <label class="checkbox-line"><input type="checkbox" id="shared-box"> This is a shared computer (sign me out after 5 minutes without use)</label>
+    <?php if ($providers): ?>
+      <form method="GET" action="auth_start.php" class="login-providers">
+        <input type="hidden" name="shared" value="0" class="shared-field">
+        <?php foreach ($providers as $key => $p): ?>
+          <button class="btn btn-ghost" name="provider" value="<?= h($key) ?>">Sign in with <?= h($p['label']) ?></button>
+        <?php endforeach; ?>
+      </form>
+      <div class="login-or">or get a link by email</div>
+    <?php endif; ?>
 
     <?php if ($sent): ?>
       <div class="alert alert-success">Check your email for a sign-in link. It works once and lasts 30 minutes.</div>
@@ -58,13 +71,23 @@ require 'includes/header.php';
       <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
       <form method="POST">
         <?= csrf_field() ?>
+        <input type="hidden" name="shared" value="0" class="shared-field">
         <div class="form-group">
           <label for="email">Email address</label>
-          <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="name@example.org" value="<?= h($_POST['email'] ?? '') ?>">
+          <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="name@uni.edu" value="<?= h($_POST['email'] ?? '') ?>">
         </div>
         <button type="submit" class="btn btn-primary">Email me a sign-in link</button>
       </form>
     <?php endif; ?>
   </div>
 </div>
+<script>
+(function () {
+  if (!navigator.cookieEnabled) document.getElementById('cookie-warning').hidden = false;
+  var box = document.getElementById('shared-box');
+  box.addEventListener('change', function () {
+    document.querySelectorAll('.shared-field').forEach(function (f) { f.value = box.checked ? '1' : '0'; });
+  });
+})();
+</script>
 <?php require 'includes/footer.php'; ?>

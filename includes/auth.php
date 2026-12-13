@@ -8,6 +8,9 @@
 //
 // Settings live in auth_config.php next to config.php (not in git). See auth_config.example.php.
 
+require_once __DIR__ . '/switches.php';
+require_once __DIR__ . '/claims.php';
+
 function auth_config(): array {
     static $cfg = null;
     if ($cfg === null) {
@@ -15,7 +18,7 @@ function auth_config(): array {
         $cfg  = is_readable($file) ? (require $file) : [];
         if (!is_array($cfg)) $cfg = [];
         $cfg += [
-            'enforce'   => false,
+            'enforce'   => true,
             'base_url'  => 'https://stroke.logicalmodel.net/stakeholders',
             'providers' => [],
             'mail'      => [],
@@ -37,7 +40,7 @@ function auth_url(string $path): string {
 
 function current_user(): ?array {
     global $pdo;
-    if (session_status() !== PHP_SESSION_ACTIVE && !headers_sent()) session_start();
+    require_once __DIR__ . '/session.php';
     static $cache = false;
     if ($cache !== false) return $cache;
     $cache = null;
@@ -132,6 +135,20 @@ function can_edit_entity(PDO $pdo, string $type, int $id): bool {
     }
 }
 
+/** Own-roles rule: a signed-in person may add, change and remove roles on their own entry (release switch "own_roles"). */
+function auth_own_role_ok(PDO $pdo, string $table, string $pk, int $id, array $GET, array $POST, bool $post, bool $isDelete): bool {
+    $u = current_user();
+    if (!$u || empty($u['person_id']) || !feature('own_roles')) return false;
+    $me = (int)$u['person_id'];
+    if ($id > 0) {
+        $row = auth_row($pdo, "SELECT person_id FROM `$table` WHERE `$pk` = ?", $id);
+        if (!$row || (int)$row['person_id'] !== $me) return false;
+    }
+    if ($post && !$isDelete) return (int)($POST['person_id'] ?? 0) === $me;
+    if (!$post && $id === 0) return (int)($GET['person_id'] ?? 0) === $me;
+    return true;
+}
+
 /* ---------- Central guard for every edit page ---------- */
 
 function auth_row(PDO $pdo, string $sql, int $id): ?array {
@@ -188,11 +205,13 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
             if (!$post && !$row) {
                 $pre = $g('organisation_id') ?: $g('orgid');
                 if ($pre) $orgs[] = $pre;
+                elseif (auth_own_role_ok($pdo, 'person_organisation_roles', 'person_org_role_id', 0, $GET, $POST, false, false)) return [true, '', 'person_org_role', 0, 'person_organisation_roles', 'person_org_role_id'];
                 else return [has_any_admin_scope($pdo), 'Sign in as an organisation admin to add roles.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id'];
             }
             $ok = (bool)$orgs;
             foreach ($orgs as $o) $ok = $ok && is_org_admin($pdo, $o);
-            return [$ok, 'Only that organisation\'s admins or a superadmin can change who is linked to it.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id'];
+            $self = !$ok && auth_own_role_ok($pdo, 'person_organisation_roles', 'person_org_role_id', $id, $GET, $POST, $post, $script === 'person_org_role_delete.php');
+            return [$ok || $self, 'Only that organisation\'s admins or a superadmin can change who is linked to it. You can change your own roles.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id', $self ? ['organisation', $p('organisation_id')] : null];
 
         case 'person_project_role_form.php':
         case 'person_project_role_delete.php':
@@ -203,11 +222,13 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
             if ($post && $p('project_id')) $projs[] = $p('project_id');
             if (!$post && !$row) {
                 if ($g('project_id')) $projs[] = $g('project_id');
+                elseif (auth_own_role_ok($pdo, 'person_project_roles', 'person_project_role_id', 0, $GET, $POST, false, false)) return [true, '', 'person_project_role', 0, 'person_project_roles', 'person_project_role_id'];
                 else return [has_any_admin_scope($pdo), 'Sign in as a project admin to add roles.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id'];
             }
             $ok = (bool)$projs;
             foreach ($projs as $x) $ok = $ok && is_project_admin($pdo, $x);
-            return [$ok, 'Only that project\'s admins or a superadmin can change who is linked to it.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id'];
+            $self = !$ok && auth_own_role_ok($pdo, 'person_project_roles', 'person_project_role_id', $id, $GET, $POST, $post, $script === 'person_project_role_delete.php');
+            return [$ok || $self, 'Only that project\'s admins or a superadmin can change who is linked to it. You can change your own roles.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id', $self ? ['project', $p('project_id')] : null];
 
         case 'project_funding_form.php':
         case 'project_funding_delete.php':
@@ -260,12 +281,25 @@ function auth_guard(PDO $pdo): void {
     $check  = auth_check_page($pdo, $script);
     if ($check === null) return;
     [$allowed, $reason, $etype, $eid, $table, $pk] = $check;
-
-    $GLOBALS['AUTH_PAGE_ALLOWED'] = $allowed;
-    $GLOBALS['AUTH_PAGE_REASON']  = $reason;
+    $selfScope = $check[6] ?? null;
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         edit_log_begin($pdo, $script, $etype, (int)$eid, $table, $pk, $allowed);
+        // Someone added themselves to a project or organisation: it's live now, and its admins get a to-do item to review it
+        if ($allowed && $selfScope && substr($script, -11) !== '_delete.php' && $selfScope[1] > 0) {
+            $u = current_user();
+            $before = $eid > 0 ? auth_row($pdo, "SELECT * FROM `$table` WHERE `$pk` = ?", (int)$eid) : null;
+            $col = $selfScope[0] === 'organisation' ? 'organisation_id' : 'project_id';
+            register_shutdown_function(function () use ($pdo, $selfScope, $u, $before, $col) {
+                $saved = false;
+                foreach (headers_list() as $hdr) if (stripos($hdr, 'Location:') === 0) $saved = true;
+                if (!$saved || ($before && (int)$before[$col] === (int)$selfScope[1])) return;
+                $nameSql = $selfScope[0] === 'organisation' ? 'SELECT name FROM organisations WHERE organisation_id = ?' : 'SELECT name FROM projects WHERE project_id = ?';
+                $row = auth_row($pdo, $nameSql, (int)$selfScope[1]);
+                todo_add($pdo, 'self_join', user_label($u) . ' added themselves to ' . ($row['name'] ?? 'a ' . $selfScope[0]) . '. Check this connection is right.',
+                         $selfScope[0], (int)$selfScope[1], (int)$u['person_id'], ['role_title' => (string)($_POST['role_title'] ?? '')]);
+            });
+        }
     }
     if (!$allowed && auth_enforced()) {
         auth_refuse($reason);
@@ -287,13 +321,6 @@ function auth_refuse(string $reason): void {
     echo '<p><a href="help.php#permissions">Who can change what</a> · <a href="javascript:history.back()">Go back</a></p>';
     require dirname(__DIR__) . '/includes/footer.php';
     exit;
-}
-
-/** Banner for test mode, shown at the top of edit pages the user wouldn't be allowed to use. */
-function auth_test_mode_banner(): string {
-    if (auth_enforced()) return '';
-    if (!isset($GLOBALS['AUTH_PAGE_ALLOWED']) || $GLOBALS['AUTH_PAGE_ALLOWED']) return '';
-    return '<div class="alert alert-info">Test mode: once sign-in is switched on, this page will be refused. ' . h($GLOBALS['AUTH_PAGE_REASON']) . ' <a href="help.php#test-mode">What is test mode?</a></div>';
 }
 
 /* ---------- Change log ---------- */
@@ -467,11 +494,11 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
         $matchPerson = (int)$stmt->fetchColumn();
         if ($matchPerson) { $claimMethod = 'ORCID'; $claimEmail = $orcid; }
     }
+    $chooseFrom = [];
     if (!$matchPerson && $verifiedEmail) {
-        $stmt = $pdo->prepare('SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?');
-        $stmt->execute([$verifiedEmail]);
-        $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $rows = persons_with_email($pdo, $verifiedEmail, true);
         if (count($rows) === 1) { $matchPerson = (int)$rows[0]; $claimMethod = 'sign-in email matched'; }
+        elseif (count($rows) > 1) $chooseFrom = array_map('intval', $rows);
     }
 
     if (!$uid && $matchPerson) {
@@ -503,11 +530,67 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
         ->execute([$name ?: $verifiedEmail, $uid]);
 
     session_regenerate_id(true);
-    $_SESSION['uid'] = $uid;
+    $_SESSION['uid']          = $uid;
+    $_SESSION['signed_in_at'] = time();
+    $_SESSION['seen']         = time();
+    $_SESSION['shared']       = !empty($_SESSION['shared_pending']) ? 1 : 0;
+    unset($_SESSION['shared_pending'], $_SESSION['timed_out']);
+
+    // Steps to show after signing in, in this order: agreement, choosing between entries, finding yourself
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
+    $stmt->execute([$uid]);
+    $urow = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    unset($_SESSION['after_login']);
+    $steps = [];
+    if (feature('agreement', $urow) && empty($urow['agreed_at'])) $steps[] = 'agree.php';
+    if (empty($urow['person_id']) && feature('claim_fixes', $urow)) {
+        // Entries with this sign-in email that nobody has claimed (main or role email)
+        $open = array_values(array_filter($chooseFrom, function ($pid) use ($pdo) { return !person_is_claimed($pdo, $pid); }));
+        if (count($open) === 1) {
+            $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$open[0], $uid]);
+            record_claim($pdo, $open[0], $uid, 'sign-in email matched', $verifiedEmail);
+            $_SESSION['first_claim'] = 1;
+            $urow['person_id'] = $open[0];
+        } elseif (count($open) > 1) {
+            $_SESSION['choose_entries'] = $open;
+            $steps[] = 'choose_entry.php';
+        }
+    }
+    if (empty($urow['person_id']) && feature('find_me', $urow)) $steps[] = 'find_me.php';
+    if ($steps) $_SESSION['after_login'] = $steps;
     return $uid;
 }
 
+/** People whose main email, or an email on one of their roles, is this address. */
+function persons_with_email(PDO $pdo, string $email, bool $includeRoles): array {
+    $email = strtolower(trim($email));
+    if ($email === '') return [];
+    $sql = 'SELECT person_id FROM persons WHERE LOWER(TRIM(email)) = ?';
+    $args = [$email];
+    if ($includeRoles) {
+        $sql .= ' UNION SELECT person_id FROM person_organisation_roles WHERE LOWER(TRIM(email)) = ?
+                  UNION SELECT person_id FROM person_project_roles WHERE LOWER(TRIM(email)) = ?';
+        $args[] = $email; $args[] = $email;
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($args);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Email addresses the sign-in services have confirmed belong to this user. */
+function user_verified_emails(PDO $pdo, int $userId): array {
+    $stmt = $pdo->prepare('SELECT DISTINCT LOWER(TRIM(email)) FROM user_logins WHERE user_id = ? AND email IS NOT NULL AND email <> \'\'');
+    $stmt->execute([$userId]);
+    return $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
 function after_login_redirect(): void {
+    // Agreement, choosing between entries, finding yourself: each page calls this again when done
+    if (!empty($_SESSION['after_login'])) {
+        $step = array_shift($_SESSION['after_login']);
+        header('Location: ' . $step);
+        exit;
+    }
     if (!empty($_SESSION['first_claim'])) {
         unset($_SESSION['first_claim']);
         set_flash('info', 'This entry is now yours to keep up to date. Other users can send you messages through the database: they never see your email address unless you reply, and you see theirs. You can turn messages off on your account page, but you\'d lose that way of being contacted.');
@@ -614,18 +697,35 @@ function render_admin_line(PDO $pdo, string $kind, int $id): string {
 
 /** One line for a person's profile block: sign-in status, and the Claim button. */
 function render_person_signin_line(PDO $pdo, int $personId, ?string $email): string {
-    $me = current_user();
+    $me  = current_user();
+    $fix = feature('claim_fixes');
     $out = '<p class="inline-field"><strong>Sign-in</strong>' . help_link('claiming') . ': ';
+    $form = function (string $action, string $label, string $confirm = '', string $cls = 'btn-ghost') use ($personId) {
+        return '<form method="POST" action="claim_fix.php" class="inline-form">' . csrf_field()
+             . '<input type="hidden" name="action" value="' . $action . '"><input type="hidden" name="person_id" value="' . $personId . '">'
+             . '<button class="btn btn-sm ' . $cls . '"' . ($confirm ? ' onclick="return confirm(\'' . h(addslashes($confirm)) . '\')"' : '') . '>' . h($label) . '</button></form>';
+    };
     if ($me && (int)$me['person_id'] === $personId) return $out . 'this is you; you can edit this entry</p>';
-    if (person_is_claimed($pdo, $personId))         return $out . 'looks after their own entry</p>';
+    if (person_is_claimed($pdo, $personId)) {
+        $out .= 'looks after their own entry';
+        if ($fix && $me)  $out .= ' ' . $form('not_me', 'That\'s me, I didn\'t claim this', 'Tell the admins this entry is you and someone else claimed it?');
+        elseif ($fix)     $out .= ' · <a href="login.php?next=' . h(urlencode('/stakeholders/person_detail.php?id=' . $personId)) . '">sign in</a> if this is you and you didn\'t claim it';
+        return $out . '</p>';
+    }
+    // Your proven email is on this entry, and you already have your own entry
+    if ($fix && $me && !empty($me['person_id']) && my_emails_on_person($pdo, $personId)) {
+        return $out . 'your email is on this entry too ' . $form('merge_mine', 'Merge into my entry', 'Move everything on this entry into yours, and remove this one?', 'btn-secondary')
+             . ' ' . $form('not_me_email', 'This isn\'t me', 'Take your email address off this entry?') . '</p>';
+    }
     $out .= 'nobody has claimed this entry yet <form method="POST" action="claim_request.php" class="inline-form">' . csrf_field()
           . '<input type="hidden" name="person_id" value="' . $personId . '">';
     if ($email && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $out .= '<button class="btn btn-sm btn-secondary">Email claim link to ' . h(mask_email($email)) . '</button>';
-    } else {
-        $out .= '<input type="email" name="email" required class="form-control input-inline" placeholder="Email to send the claim link to">'
-              . ' <button class="btn btn-sm btn-secondary">Claim this entry</button>';
+        $out .= '<button class="btn btn-sm btn-secondary">Email claim link to ' . h(mask_email($email)) . '</button></form>';
+        if ($fix) $out .= ' · <a href="claim_fix.php?action=email_changed&amp;person_id=' . $personId . '">My email has changed</a>';
+        return $out . '</p>';
     }
+    $out .= '<input type="email" name="email" required class="form-control input-inline" placeholder="Email to send the claim link to">'
+          . ' <button class="btn btn-sm btn-secondary">Claim this entry</button>';
     return $out . '</form></p>';
 }
 

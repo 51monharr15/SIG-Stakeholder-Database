@@ -1,6 +1,6 @@
 <?php // stakeholders/account.php — your sign-ins, your entry, what you're admin of
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $me = current_user();

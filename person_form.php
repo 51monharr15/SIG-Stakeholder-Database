@@ -2,7 +2,7 @@
 // stakeholders/person_form.php
 
 require 'config.php';
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
