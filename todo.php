@@ -140,7 +140,7 @@ $open = $pdo->prepare($sql . 't.done_at IS NULL ORDER BY t.todo_id');
 $open->execute($args);
 $open = $open->fetchAll(PDO::FETCH_ASSOC);
 // Done recently: newest first, 10 at a time; "Show 10 more" adds the next 10 older ones
-$showDone = max(10, min(10000, (int)($_GET['done'] ?? 10)));
+$showDone = min(10000, more_limit('done'));
 $done = $pdo->prepare($sql . 't.done_at IS NOT NULL ORDER BY t.done_at DESC, t.todo_id DESC LIMIT ' . ($showDone + 1));
 $done->execute($args);
 $done = $done->fetchAll(PDO::FETCH_ASSOC);
@@ -239,7 +239,7 @@ require 'includes/header.php';
     <?php endforeach; ?>
     </tbody>
   </table></div>
-  <?php if ($moreDone): ?><p><a class="btn btn-sm btn-secondary" href="todo.php?done=<?= $showDone + 10 ?>#done">Show 10 more</a></p><?php endif; ?>
+  <?php if ($moreDone): ?><?= more_form('done', count($done), count($done) + 1) ?><?php endif; ?>
 </div>
 <?php endif; ?>
 <?php require 'includes/footer.php'; ?>

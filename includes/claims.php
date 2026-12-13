@@ -1,4 +1,5 @@
 <?php // stakeholders/includes/claims.php — merging entries and sending claim links (used by several pages)
+require_once __DIR__ . '/orgmerge.php';
 
 function person_row(PDO $pdo, int $id): ?array {
     if ($id <= 0) return null;
@@ -15,7 +16,7 @@ function person_row(PDO $pdo, int $id): ?array {
  * choose; entries with different ORCID iDs are different people and are never merged. */
 
 function merge_text_fields(): array {
-    return ['full_name' => 'Name', 'preferred_name' => 'Preferred name', 'country' => 'Country', 'email' => 'Email', 'phone' => 'Phone', 'address' => 'Address'];
+    return ['full_name' => 'Name', 'title_before' => 'Title before the name', 'title_after' => 'Qualifications and honours', 'preferred_name' => 'Preferred name', 'country' => 'Country', 'email' => 'Email', 'phone' => 'Phone', 'address' => 'Address'];
 }
 function merge_blank($v): bool { return $v === null || trim((string)$v) === ''; }
 function merge_same($a, $b): bool { return mb_strtolower(trim((string)$a)) === mb_strtolower(trim((string)$b)); }

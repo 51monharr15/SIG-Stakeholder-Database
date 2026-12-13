@@ -23,6 +23,7 @@ $organisation = [
 ];
 $warnings = [];
 
+if ($id <= 0 && isset($_GET['name'])) $organisation['name'] = trim((string)$_GET['name']);
 if ($id > 0) {
     $row = get_organisation_by_id($pdo, $id);
     if ($row !== null) {
@@ -40,7 +41,6 @@ if (!$editing && $organisation['website'] === '') {
 }
 
 $orgTypes  = get_distinct_org_types($pdo);
-$countries = get_distinct_organisation_countries($pdo);
 
 $errors = [];
 
@@ -63,14 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $organisation['org_type'] = $org_type_select;
     }
 
-    // Country resolution (capitalise new entry)
-    if ($country_select === '__other__') {
-        $c = $country_other;
-        // Simple capitalisation: lower then ucwords
-        $c = ucwords(strtolower($c));
-        $organisation['country'] = $c;
-    } else {
-        $organisation['country'] = $country_select;
+    // Country: chosen from the fixed list only (a value already on the entry that is not on the list may stay until changed)
+    $organisation['country'] = $country_select;
+    if ($country_select !== '' && !country_is_valid($country_select) && $country_select !== (string)($row['country'] ?? '')) {
+        $errors[] = 'Please choose the country from the list.';
     }
 
     if ($organisation['name'] === '') {
@@ -205,22 +201,7 @@ require 'includes/header.php';
     <div class="form-group">
       <label for="country">Country</label>
 
-  <select id="country" name="country" class="form-control"
-    onchange="if(this.value==='__other__'){document.getElementById('country_other_wrap').style.display='block';document.getElementById('country_other').focus();}else{document.getElementById('country_other_wrap').style.display='none';}">
-        <option value="">Select country…</option>
-        <option value="__other__">+ Add new country…</option>
-        <?php foreach ($countries as $c): ?>
-          <option value="<?= h($c) ?>" <?= ($organisation['country'] === $c) ? 'selected' : '' ?>>
-            <?= h($c) ?>
-          </option>
-        <?php endforeach; ?>
-      </select>
-
-
-      <div id="country_other_wrap" style="display:none; margin-top:0.5rem;">
-        <input type="text" id="country_other" name="country_other"
-               class="form-control" placeholder="Type new country…">
-      </div>
+  <select id="country" name="country" class="form-control"><?= country_options((string)$organisation['country']) ?></select>
     </div>
 
     <div class="form-group">

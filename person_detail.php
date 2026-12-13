@@ -116,7 +116,7 @@ require 'includes/header.php';
 
 <div class="page-header">
   <div>
-    <h1><?= h($p['full_name']) ?></h1>
+    <h1><?= h(person_title_name($p)) ?></h1>
     <?php if ($p['preferred_name']): ?>
       <div class="subtitle">Known as: <?= h($p['preferred_name']) ?></div>
     <?php endif; ?>

@@ -9,6 +9,8 @@ $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 $person = [
     'full_name'      => '',
+    'title_before'   => '',
+    'title_after'    => '',
     'preferred_name' => '',
     'sort_as'        => '',
     'country'        => '',
@@ -29,6 +31,7 @@ $editing = false;
 $errors  = [];
 
 // Load existing record if editing
+if (!$id && isset($_GET['name'])) $person['full_name'] = trim((string)$_GET['name']);
 if ($id) {
     $row = get_person_by_id($pdo, $id);
     if ($row !== null) {
@@ -44,20 +47,17 @@ if ($id) {
 // Handle form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $person['full_name']      = trim($_POST['full_name'] ?? '');
+    $person['title_before']   = trim($_POST['title_before'] ?? '');
+    $person['title_after']    = trim($_POST['title_after'] ?? '');
     $person['preferred_name'] = trim($_POST['preferred_name'] ?? '');
     $person['sort_as']        = trim($_POST['sort_as'] ?? '');
     // A "sort as" that was only the automatic suggestion follows name changes
     if ($editing && $person['sort_as'] === name_sort_key((string)($row['full_name'] ?? ''))) $person['sort_as'] = '';
 
-    $country_select = trim($_POST['country'] ?? '');
-    $country_other  = trim($_POST['country_other'] ?? '');
-
-    if ($country_select === '__other__') {
-        $person['country'] = $country_other;
-    } else {
-        $person['country'] = $country_select;
+    $person['country'] = trim($_POST['country'] ?? '');
+    if ($person['country'] !== '' && !country_is_valid($person['country']) && $person['country'] !== (string)($row['country'] ?? '')) {
+        $errors[] = 'Please choose the country from the list.';
     }
-
 
     $person['email']          = trim($_POST['email'] ?? '');
     $person['phone']          = trim($_POST['phone'] ?? '');
@@ -107,12 +107,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($editing) {
             $stmt = $pdo->prepare('
                 UPDATE persons
-                SET full_name = ?, preferred_name = ?, sort_as = ?, country = ?, email = ?, phone = ?, address = ?, notes = ?,
+                SET full_name = ?, title_before = ?, title_after = ?, preferred_name = ?, sort_as = ?, country = ?, email = ?, phone = ?, address = ?, notes = ?,
                     orcid = ?, town = ?, latitude = ?, longitude = ?
                 WHERE person_id = ?
             ');
             $stmt->execute([
                 $person['full_name'],
+                $person['title_before'] !== '' ? $person['title_before'] : null,
+                $person['title_after'] !== '' ? $person['title_after'] : null,
                 $person['preferred_name'] !== '' ? $person['preferred_name'] : null,
                 $person['sort_as'] !== '' ? $person['sort_as'] : name_sort_key($person['full_name']),
                 $person['country']        !== '' ? $person['country']        : null,
@@ -130,11 +132,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $msg = 'Person updated.';
         } else {
             $stmt = $pdo->prepare('
-                INSERT INTO persons (full_name, preferred_name, sort_as, country, email, phone, address, notes, orcid, town, latitude, longitude)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                INSERT INTO persons (full_name, title_before, title_after, preferred_name, sort_as, country, email, phone, address, notes, orcid, town, latitude, longitude)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ');
             $stmt->execute([
                 $person['full_name'],
+                $person['title_before'] !== '' ? $person['title_before'] : null,
+                $person['title_after'] !== '' ? $person['title_after'] : null,
                 $person['preferred_name'] !== '' ? $person['preferred_name'] : null,
                 $person['sort_as'] !== '' ? $person['sort_as'] : name_sort_key($person['full_name']),
                 $person['country']        !== '' ? $person['country']        : null,
@@ -177,8 +181,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$countries = get_distinct_countries($pdo);
-
 $pageTitle = $editing ? 'Edit Person' : 'Add Person';
 
 $breadcrumbs = [
@@ -218,6 +220,22 @@ require 'includes/header.php';
       <input type="text" id="full_name" name="full_name"
              value="<?= h($person['full_name']) ?>" required
              class="form-control">
+      <div class="field-hint">The name only. Titles and qualifications go in the two boxes below.</div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="title_before">Title before the name</label>
+        <input type="text" id="title_before" name="title_before" value="<?= h($person['title_before']) ?>" class="form-control" maxlength="100"
+               title="For example: Dame Professor, Dr, Rev">
+        <div class="field-hint">For example Dame Professor, Dr.</div>
+      </div>
+      <div class="form-group">
+        <label for="title_after">Qualifications and honours after the name</label>
+        <input type="text" id="title_after" name="title_after" value="<?= h($person['title_after']) ?>" class="form-control" maxlength="150"
+               title="For example: OC, PhD, FRCP">
+        <div class="field-hint">For example OC, PhD.</div>
+      </div>
     </div>
 
     <div class="form-row">
@@ -266,23 +284,7 @@ require 'includes/header.php';
 
     <div class="form-group">
       <label for="country">Country</label>
-      <select id="country" name="country" class="form-control" onchange="if(this.value==='__other__'){document.getElementById('country_other_wrap').style.display='block';document.getElementById('country_other').focus();}else{document.getElementById('country_other_wrap').style.display='none';}">
-        <option value="">Select country…</option>
-        <?php foreach ($countries as $c): ?>
-          <option value="<?= h($c) ?>" <?= ($person['country'] === $c) ? 'selected' : '' ?>>
-            <?= h($c) ?>
-          </option>
-        <?php endforeach; ?>
-        <option value="__other__">+ Add new country…</option>
-      </select>
-
-      <div id="country_other_wrap" style="display:none; margin-top:0.5rem;">
-        <input type="text"
-               id="country_other"
-               name="country_other"
-               class="form-control"
-               placeholder="Type new country…">
-      </div>
+      <select id="country" name="country" class="form-control"><?= country_options((string)$person['country']) ?></select>
     </div>
 
     <div class="form-group">

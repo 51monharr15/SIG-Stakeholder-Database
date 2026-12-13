@@ -23,6 +23,7 @@ $project = [
 
 $editing = false;
 
+if ($id <= 0 && isset($_GET['name'])) $project['name'] = trim((string)$_GET['name']);
 if ($id > 0) {
     $row = get_project_by_id($pdo, $id);
     if ($row !== null) {

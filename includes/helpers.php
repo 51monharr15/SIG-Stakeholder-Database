@@ -1,4 +1,5 @@
 <?php // stakeholders/includes/helpers.php
+require_once __DIR__ . '/countries.php';
 
 function h(?string $s): string {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
@@ -112,7 +113,8 @@ function get_persons_list(PDO $pdo, string $search = '', string $country = '', s
     $params = [];
     $where  = [];
     if ($search !== '') {
-        $where[]  = '(p.full_name LIKE ? OR p.notes LIKE ? OR p.orcid LIKE ? OR p.town LIKE ?)';
+        $where[]  = '(p.full_name LIKE ? OR p.title_after LIKE ? OR p.notes LIKE ? OR p.orcid LIKE ? OR p.town LIKE ?)';
+        $params[] = '%' . $search . '%';
         $params[] = '%' . $search . '%';
         $params[] = '%' . $search . '%';
         $params[] = '%' . $search . '%';
@@ -132,7 +134,7 @@ function get_persons_list(PDO $pdo, string $search = '', string $country = '', s
     }
     $sortCol = $allowedSort[$sortBy];
     $order   = strtolower($order) === 'desc' ? 'DESC' : 'ASC';
-    $sql = 'SELECT p.person_id, p.full_name, p.preferred_name, p.country, p.town, p.orcid, p.photo_file,
+    $sql = 'SELECT p.person_id, p.full_name, p.title_before, p.title_after, p.preferred_name, p.country, p.town, p.orcid, p.photo_file,
                    (SELECT GROUP_CONCAT(CONCAT(c.pin_colour, \'|\', c.name) ORDER BY c.sort_order SEPARATOR \';;\')
                       FROM person_category_links cl JOIN person_categories c ON c.category_id = cl.category_id
                      WHERE cl.person_id = p.person_id) AS cats,
@@ -333,29 +335,7 @@ function entity_domains(PDO $pdo, string $type, int $id): array {
     return $stmt->fetchAll();
 }
 
-function country_flag(string $country): string {
-    $map = [
-        'Scotland'         => '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
-        'England'          => '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
-        'United Kingdom'   => '🇬🇧',
-        'Australia'        => '🇦🇺',
-        'United States'    => '🇺🇸',
-        'Canada'           => '🇨🇦',
-        'Ireland'          => '🇮🇪',
-        'Sweden'           => '🇸🇪',
-        'Norway'           => '🇳🇴',
-        'Denmark'          => '🇩🇰',
-        'Estonia'          => '🇪🇪',
-        'Cyprus'           => '🇨🇾',
-        'Global'           => '🌍',
-        'Europe'           => '🇪🇺',
-        'Northern Ireland' => '🇬🇧',
-        'Switzerland'      => '🇨🇭',
-        'North Macedonia'  => '🇲🇰',
-        'New Zealand'      => '🇳🇿',
-    ];
-    return $map[$country] ?? '🌐';
-}
+function country_flag(string $country): string { return country_flag_for($country); }
 
 /* ===== ORCID, map locations, categories, photos (added 2026-12-11) ===== */
 
@@ -659,4 +639,30 @@ if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && auth_enforced()) {
         ob_start('auth_filter_output');
     }
+}
+
+/* ===== R48: long lists open on the latest 10, with "Show [10] more" (added 2026-12-13) ===== */
+
+/** How many rows list $key shows. Default 10. A submitted "Show [n] more" gives the number already shown plus n; 0 shows all. */
+function more_limit(string $key): int {
+    $m = isset($_GET[$key . '_more']) ? (int)$_GET[$key . '_more'] : null;
+    if ($m === null) return 10;
+    if ($m <= 0) return PHP_INT_MAX;
+    return max(10, (int)($_GET[$key . '_from'] ?? 10)) + $m;
+}
+
+/** The "Show [10] more" control for list $key, which has shown $shown of $total rows. Other lists on the page keep their state. */
+function more_form(string $key, int $shown, int $total): string {
+    if ($shown >= $total) return '';
+    $hid = '';
+    foreach ($_GET as $k => $v) if (is_scalar($v) && strpos((string)$k, $key . '_') !== 0) $hid .= '<input type="hidden" name="' . h((string)$k) . '" value="' . h((string)$v) . '">';
+    return '<form method="GET" action="#' . h($key) . '" class="inline-form" style="margin-top:.5rem">' . $hid
+        . '<input type="hidden" name="' . h($key) . '_from" value="' . $shown . '">Show <input type="number" name="' . h($key) . '_more" value="10" min="0" style="width:4.5rem" title="How many more to show. 0 shows them all."> more '
+        . '<button class="btn btn-sm btn-secondary">Show</button> <span class="field-hint">' . $shown . ' of ' . $total . ' shown. 0 shows all.</span></form>';
+}
+
+/** The name as people write it: titles before, name, then qualifications and honours after. */
+function person_title_name(array $p): string {
+    $b = trim((string)($p['title_before'] ?? '')); $a = trim((string)($p['title_after'] ?? ''));
+    return trim($b . ' ' . (string)$p['full_name']) . ($a !== '' ? ', ' . $a : '');
 }

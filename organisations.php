@@ -44,8 +44,10 @@ require 'includes/header.php';
   <?php if ($search || $country): ?>
     <a href="organisations.php" class="btn btn-ghost btn-sm">Clear</a>
   <?php endif; ?>
+  <a id="addtyped" class="btn btn-sm btn-secondary" data-base="organisation_form.php" href="organisation_form.php?name=<?= urlencode($search) ?>"<?= $search === '' ? ' hidden' : '' ?> title="Opens the add form with what you typed filled in, which you can edit">Add "<?= h($search) ?>"</a>
 </form>
 
+<div id="livelist">
 <?php if (!empty($orgs)): ?>
 <div class="table-wrap">
   <table class="data-table">
@@ -91,5 +93,7 @@ require 'includes/header.php';
 <?php else: ?>
   <p class="table-empty">No organisations found.</p>
 <?php endif; ?>
+
+</div>
 
 <?php require 'includes/footer.php'; ?>

@@ -13,7 +13,8 @@ $users = $pdo->query('SELECT u.user_id, u.is_superadmin, u.is_tester, u.last_log
     ORDER BY u.is_superadmin DESC, label')->fetchAll(PDO::FETCH_ASSOC);
 $log = $pdo->query('SELECT l.changed_at, l.page, l.entity_type, l.entity_id, l.action, l.allowed, COALESCE(p.full_name, u.display_name, "not signed in") AS who
     FROM edit_log l LEFT JOIN users u ON u.user_id = l.user_id LEFT JOIN persons p ON p.person_id = u.person_id
-    ORDER BY l.log_id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC);
+    ORDER BY l.log_id DESC LIMIT 2000')->fetchAll(PDO::FETCH_ASSOC);
+$logTotal = count($log); $log = array_slice($log, 0, more_limit('log'));
 
 $pageTitle   = 'Admins';
 $breadcrumbs = [['label' => 'Admins']];
@@ -59,19 +60,21 @@ require 'includes/header.php';
 </div>
 
 <?php
-$claims = $pdo->query('SELECT c.claimed_at, c.method, c.email, c.person_id, p.full_name FROM person_claims c LEFT JOIN persons p ON p.person_id = c.person_id ORDER BY c.claim_id DESC LIMIT 50')->fetchAll(PDO::FETCH_ASSOC);
+$claims = $pdo->query('SELECT c.claimed_at, c.method, c.email, c.person_id, p.full_name FROM person_claims c LEFT JOIN persons p ON p.person_id = c.person_id ORDER BY c.claim_id DESC')->fetchAll(PDO::FETCH_ASSOC);
+$claimsTotal = count($claims); $claims = array_slice($claims, 0, more_limit('claims'));
 $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.group_id, COALESCE(ps.full_name, u.display_name) AS sender, pr.full_name AS recipient, pr.person_id AS rid,
                               COALESCE(o.name, pj.name) AS groupname
                        FROM message_log m LEFT JOIN users u ON u.user_id = m.sender_user_id LEFT JOIN persons ps ON ps.person_id = u.person_id
                        LEFT JOIN persons pr ON pr.person_id = m.recipient_person_id
                        LEFT JOIN organisations o ON m.group_type = "organisation" AND o.organisation_id = m.group_id
                        LEFT JOIN projects pj ON m.group_type = "project" AND pj.project_id = m.group_id
-                       ORDER BY m.message_id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC);
+                       ORDER BY m.message_id DESC')->fetchAll(PDO::FETCH_ASSOC);
+$msgsTotal = count($msgs); $msgs = array_slice($msgs, 0, more_limit('msgs'));
 ?>
 <p class="inline-field"><strong>Tools</strong>: <a class="btn btn-sm btn-secondary" href="duplicates.php">Possible duplicates</a> <a class="btn btn-sm btn-secondary" href="categories.php">Categories</a> <a class="btn btn-sm btn-secondary" href="check_links.php">Check links</a> <a class="btn btn-sm btn-secondary" href="todo.php">To-do list</a></p>
 
-<div class="rel-section">
-  <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= count($claims) ?></span></h2>
+<div class="rel-section" id="claims">
+  <h2><span>Claimed entries <?= help_link('claiming') ?></span> <span class="rel-count"><?= $claimsTotal ?></span></h2>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>When</th><th>Entry</th><th>How</th><th>Address or iD used</th></tr></thead>
     <tbody>
@@ -83,10 +86,11 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
     <?php if (!$claims): ?><tr><td colspan="4" class="cell-empty">None yet.</td></tr><?php endif; ?>
     </tbody>
   </table></div>
+  <?= more_form('claims', count($claims), $claimsTotal) ?>
 </div>
 
-<div class="rel-section">
-  <h2><span>Messages sent <?= help_link('messaging') ?></span> <span class="rel-count"><?= count($msgs) ?></span></h2>
+<div class="rel-section" id="msgs">
+  <h2><span>Messages sent <?= help_link('messaging') ?></span> <span class="rel-count"><?= $msgsTotal ?></span></h2>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>When</th><th>From</th><th>To</th><th>Address used</th></tr></thead>
     <tbody>
@@ -98,11 +102,12 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
     <?php if (!$msgs): ?><tr><td colspan="4" class="cell-empty">None yet.</td></tr><?php endif; ?>
     </tbody>
   </table></div>
-  <p class="field-hint">Message text is never stored.</p>
+  <?= more_form('msgs', count($msgs), $msgsTotal) ?>
+  <p class="field-hint">Message text is never stored or copied. Only who sent to whom, and when, is logged.</p>
 </div>
 
-<div class="rel-section">
-  <h2><span>Recent changes <?= help_link('change-log') ?></span></h2>
+<div class="rel-section" id="log">
+  <h2><span>Recent changes <?= help_link('change-log') ?></span> <span class="rel-count"><?= $logTotal ?></span></h2>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th></th></tr></thead>
     <tbody>
@@ -116,6 +121,7 @@ $msgs   = $pdo->query('SELECT m.sent_at, m.via, m.recipients, m.group_type, m.gr
     <?php endforeach; ?>
     </tbody>
   </table></div>
+  <?= more_form('log', count($log), $logTotal) ?>
 </div>
 
 <div class="rel-section" id="switches">

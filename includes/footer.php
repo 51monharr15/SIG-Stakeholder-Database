@@ -4,6 +4,7 @@
   &middot; <a href="/stakeholders/help.php#cookies">Only a sign-in cookie</a>
   &middot; <a href="https://github.com/51monharr15/SIG-Stakeholder-Database" target="_blank">Based on the SIG Stakeholder Database</a> (AGPL)
 </footer>
+<script src="/stakeholders/js/livesearch.js?v=<?= htmlspecialchars($appBuild ?? 'dev') ?>"></script>
 <script>
 // R46: every link that opens a new tab says so in its tooltip
 (function () {
