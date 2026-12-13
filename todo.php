@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pid     = (int)$t['person_id'];
     $logIt   = function (string $what, array $detail) use ($pdo, $me, $pid, $t) {
         $pdo->prepare('INSERT INTO edit_log (user_id, page, entity_type, entity_id, action, after_json) VALUES (?,?,?,?,?,?)')
-            ->execute([(int)$me['user_id'], 'todo.php', 'person', $pid ?: null, $what, json_encode(['todo_id' => (int)$t['todo_id']] + $detail, JSON_UNESCAPED_UNICODE)]);
+            ->execute([(int)$me['user_id'], 'todo.php', 'person', $pid ?: null, mb_substr($what, 0, 20), json_encode(['todo_id' => (int)$t['todo_id'], 'kind' => $t['kind']] + $detail, JSON_UNESCAPED_UNICODE)]);
     };
 
     // Any item: "I'm looking into it" (or take it over), and add to its note. The item stays on the list.
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($sets) {
             $vals[] = (int)$t['todo_id'];
             $pdo->prepare('UPDATE admin_todos SET ' . implode(', ', $sets) . ' WHERE todo_id = ?')->execute($vals);
-            $logIt('todo:' . $do, ['note' => $text]);
+            $logIt('todo ' . $do, ['note' => $text]);
         }
         set_flash('success', $do === 'progress' ? 'Marked as in progress by you.' : 'Note added.');
         redirect('todo.php#item' . (int)$t['todo_id']);
@@ -51,6 +51,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($t['kind'] === 'not_me' && $do === 'release') {
         $pdo->prepare('UPDATE users SET person_id = NULL WHERE person_id = ?')->execute([$pid]);
         $outcome = 'Claim released: the entry can be claimed again';
+    } elseif ($t['kind'] === 'category_request' && ($do === 'add_category' || $do === 'reject')) {
+        $cat = (string)($data['category'] ?? '');
+        if ($do === 'add_category' && $cat !== '') {
+            $st = $pdo->prepare('SELECT category_id FROM person_categories WHERE name = ?');
+            $st->execute([$cat]);
+            $cid = (int)$st->fetchColumn();
+            if (!$cid) {
+                $max = (int)$pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM person_categories')->fetchColumn();
+                $pdo->prepare('INSERT INTO person_categories (name, pin_colour, sort_order) VALUES (?, ?, ?)')->execute([$cat, '#6B7A8F', $max + 10]);
+                $cid = (int)$pdo->lastInsertId();
+            }
+            if ($pid) $pdo->prepare('INSERT IGNORE INTO person_category_links (person_id, category_id) VALUES (?, ?)')->execute([$pid, $cid]);
+            $outcome = 'Category "' . $cat . '" added';
+        } else {
+            $outcome = 'Turned down';
+        }
+        // Thank whoever suggested it, from the admin who dealt with it (replies go to that admin)
+        $to = null;
+        if ($t['raised_by']) {
+            $st = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
+            $st->execute([(int)$t['raised_by']]);
+            if ($ru = $st->fetch(PDO::FETCH_ASSOC)) $to = sender_email($pdo, $ru);
+        }
+        if ($to) {
+            $text = "Hello,\n\nThank you for suggesting the category \"" . $cat . "\" in the stroke stakeholder register.\n\n"
+                  . ($do === 'add_category' ? "We've added it, and ticked it on the entry you were editing.\n" : "We've decided not to add it for now.\n")
+                  . "\nIf you'd like to discuss it, reply to this email.\n";
+            $sent = send_email($to, 'Your category suggestion', $text, sender_email($pdo, $me), user_label($me));
+            $outcome .= $sent ? '; thanked by email' : '; the thank-you email failed to send';
+        }
     } elseif ($t['kind'] === 'forget_check' && $do === 'forget') {
         forget_person($pdo, $pid, (string)($data['email'] ?? ''));
         $outcome = 'Entry forgotten';
@@ -90,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $outcome = 'Acknowledged';
     }
     $pdo->prepare('UPDATE admin_todos SET done_at = NOW(), done_by = ?, outcome = ? WHERE todo_id = ?')->execute([(int)$me['user_id'], $outcome, (int)$t['todo_id']]);
-    $logIt('todo:' . $t['kind'], ['outcome' => $outcome]);
+    $logIt('todo done', ['outcome' => $outcome]);
     set_flash('success', $outcome . '.');
     redirect('todo.php');
 }
@@ -124,6 +154,7 @@ $buttons = [
     'self_merge'    => ['ok' => 'Acknowledged'],
     'self_join'     => ['ok' => 'Acknowledged', 'remove' => 'Remove this connection'],
     'forget_check'  => ['forget' => 'Forget this entry', 'reject' => 'Turn down'],
+    'category_request' => ['add_category' => 'Add it', 'reject' => 'Turn down'],
 ];
 $scopeLink = function (array $t): string {
     if (!$t['scope_type']) return 'Superadmins';

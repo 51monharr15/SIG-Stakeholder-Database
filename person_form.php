@@ -153,6 +153,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         set_person_categories($pdo, $savedId, $categoryIds);
 
+        // "Not listed? Suggest a category": a to-do item for the superadmins
+        $suggest = trim((string)($_POST['suggest_category'] ?? ''));
+        if ($suggest !== '' && current_user()) {
+            $suggest = mb_substr($suggest, 0, 100);
+            todo_add($pdo, 'category_request', user_label(current_user()) . ' suggested a new category, "' . $suggest . '", for ' . $person['full_name'] . '.',
+                     null, null, $savedId, ['category' => $suggest]);
+        }
+
         if (!empty($_POST['remove_photo'])) {
             delete_person_photo($savedId);
             $pdo->prepare('UPDATE persons SET photo_file = NULL WHERE person_id = ?')->execute([$savedId]);
@@ -249,6 +257,7 @@ require 'includes/header.php';
           </label>
         <?php endforeach; ?>
       </div>
+      <div class="suggest-line"><label>Not listed? Suggest a category: <input type="text" name="suggest_category" class="form-control input-inline" maxlength="100" placeholder="For example Speech therapist"></label></div>
       <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map. <a href="help.php#map-categories" target="_blank">About categories</a>
         <?php if ($selfEdit && array_filter(get_person_categories($pdo), function ($c) { return !empty($c['self_only']); })): ?>
           <br>Stroke survivor can only be set by you. Ticking it means you agree to us holding that about you; untick it at any time.
