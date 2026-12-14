@@ -8,7 +8,7 @@ $bl = is_readable($bf) ? (string)fgets(fopen($bf, 'r')) : '';
 $bp = explode('|', trim($bl), 3);
 echo '  &middot; <a href="/stakeholders/backup_log.php">' . htmlspecialchars(count($bp) === 3 ? $bp[2] : 'BACKUP: no report yet') . "</a>\n";
 ?>
-  &middot; <a href="/stakeholders/help.php#cookies">Only a sign-in cookie</a>
+  &middot; <a href="/stakeholders/help.php#cookies">How we remember you're signed in</a>
   &middot; <a href="https://github.com/51monharr15/SIG-Stakeholder-Database" target="_blank">Based on the SIG Stakeholder Database</a> (AGPL)
 </footer>
 <script src="/stakeholders/js/livesearch.js?v=<?= htmlspecialchars($appBuild ?? 'dev') ?>"></script>
