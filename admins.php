@@ -21,12 +21,12 @@ $breadcrumbs = [['label' => 'Admins']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Admins</h1>
-  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a> · <a href="#switches">Release switches</a></div></div></div>
+  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a><?php if (feature_list()): ?> · <a href="#switches">Release switches</a><?php endif; ?></div></div></div>
 <?php show_flash(); ?>
 
 <div class="table-wrap">
 <table class="data-table">
-  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><th>Tester</th><th>Superadmin</th></tr></thead>
+  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><?php if (feature_list()): ?><th>Tester</th><?php endif; ?><th>Superadmin</th></tr></thead>
   <tbody>
   <?php foreach ($users as $u): ?>
     <tr>
@@ -34,13 +34,13 @@ require 'includes/header.php';
       <td><?= h($u['providers'] ?: 'not yet') ?></td>
       <td><?= (int)$u['scopes'] ?></td>
       <td><?= h($u['last_login_at'] ?: '—') ?></td>
-      <td>
+      <?php if (feature_list()): ?><td>
         <form method="POST" action="admin_action.php" class="inline-form"><?= csrf_field() ?>
           <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>"><input type="hidden" name="back" value="admins.php">
           <input type="hidden" name="action" value="set_tester">
           <label class="checkbox-line" style="margin:0"><input type="checkbox" name="is_tester" value="1" <?= !empty($u['is_tester']) ? 'checked' : '' ?> onchange="this.form.submit()"> Tester</label>
         </form>
-      </td>
+      </td><?php endif; ?>
       <td>
         <form method="POST" action="admin_action.php" style="display:inline">
           <?= csrf_field() ?>
@@ -148,6 +148,7 @@ $gR = $gMembers > 0 ? round(($gAdded + $gInvited) / $gMembers, 2) : null;
   <?= more_form('log', count($log), $logTotal) ?>
 </div>
 
+<?php if (feature_list()): ?>
 <div class="rel-section" id="switches">
   <h2><span>Release switches <?= help_link('release-switches') ?></span></h2>
   <div class="table-wrap"><table class="data-table">
@@ -176,4 +177,5 @@ $gR = $gMembers > 0 ? round(($gAdded + $gInvited) / $gMembers, 2) : null;
   </table></div>
   <p class="field-hint">Each level includes the ones before it. None: nobody. Superadmins. Admins: admins of any organisation or project. Testers: admins, and people ticked as testers above. All: every user. Features listed here are experimental; once one is declared live, it leaves this list.</p>
 </div>
+<?php endif; ?>
 <?php require 'includes/footer.php'; ?>

@@ -109,7 +109,7 @@ require 'includes/header.php';
 
 <h2 id="superadmins">8. Superadmins</h2>
 <p>Superadmins can change everything and make other people superadmin, on the <a href="admins.php">Admins page</a>. There can be any number of them. The last one can't be removed, so the system can never be locked.</p>
-<p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, Superadmins, Admins (admins of any organisation or project), Testers (admins, plus people a superadmin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p>
+<?php if (feature_list()): ?><p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, Superadmins, Admins (admins of any organisation or project), Testers (admins, plus people a superadmin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p><?php endif; ?>
 
 <h2 id="todo">9. The to-do list</h2>
 <p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When new items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
@@ -225,7 +225,7 @@ require 'includes/header.php';
 <ul>
   <li><strong>Code</strong> is in the GitHub repo <code>51monharr15/SIG-Stakeholder-Database</code>, and live in <code>stroke/stakeholders</code> on the server. Database changes are in <code>db/migrations</code>.</li>
   <li><strong>Settings</strong> are in <code>auth_config.php</code> on the server, never in GitHub: the ORCID, Google and LinkedIn credentials, and the message limits (<code>messages</code>: <code>per_user_per_day</code> and <code>admin_group_per_day</code>). Each sign-in button appears once its credentials are filled in.</li>
-  <li><strong>Release switches</strong> are on the <a href="admins.php#switches">Admins page</a>.</li>
+  <?php if (feature_list()): ?><li><strong>Release switches</strong> are on the <a href="admins.php#switches">Admins page</a>.</li><?php endif; ?>
   <li><strong>Sign-in services:</strong> ORCID (public API credentials from ORCID's developer tools) and LinkedIn (an app linked to the Stroke Improvement Group's LinkedIn Company Page) are set up. Google needs an OAuth client in Google Cloud. The address to give each one is <code><?= h(auth_url('auth_callback.php')) ?></code>.</li>
   <li><strong>Email</strong> is sent using the mail settings of the SIG email utility on the same server.</li>
 </ul>

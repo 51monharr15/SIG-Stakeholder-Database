@@ -6,16 +6,8 @@
 // part of the database and leaves the list. A feature with no setting yet is for Superadmins.
 
 function feature_list(): array {
-    return [
-        'todo'          => 'Admin to-do list, and the count beside your name when items are waiting',
-        'claim_fixes'   => '"That\'s me", "My email has changed", choosing between entries with your email, and "Merge into my entry" or "This isn\'t me"',
-        'find_me'       => 'After signing in with no entry: find yourself, or create your entry',
-        'own_roles'     => 'People edit their own roles, and join or leave projects and organisations themselves',
-        'agreement'     => 'Signing up means agreeing we may email you about genuine things',
-        'town_picker'   => 'Choose the right place when several towns share a name',
-        'link_person'   => '"Link a person" box on organisation and project pages',
-        'password_skip' => 'People who have claimed their entry and signed in skip the site password',
-    ];
+    // Empty: every feature built so far has been declared live (14 Dec 2026, before any rollout). Add a line here for each new experimental feature.
+    return [];
 }
 
 function feature_setting(string $name): string {
@@ -27,6 +19,7 @@ function feature_setting(string $name): string {
             foreach ($pdo->query('SELECT name, value FROM app_settings') as $r) $all[$r['name']] = (string)$r['value'];
         } catch (Throwable $e) { /* table not created yet */ }
     }
+    if (!isset(feature_list()[$name])) return 'everyone'; // declared live
     return $all['feature.' . $name] ?? 'superadmins';
 }
 
