@@ -1,6 +1,13 @@
 </div><!-- /.container -->
 <footer class="site-footer">
   Build <?= htmlspecialchars($appBuild ?? 'dev') ?> &middot; Stroke Ecosystem Stakeholder System &mdash; <a href="https://stroke.logicalmodel.net/flarum" target="_blank">Stroke Improvement Group</a>
+<?php
+// Backup status, written each night by ops/backup.sh; always links to the log page
+$bf = __DIR__ . '/../backup_status.txt';
+$bl = is_readable($bf) ? (string)fgets(fopen($bf, 'r')) : '';
+$bp = explode('|', trim($bl), 3);
+echo '  &middot; <a href="/stakeholders/backup_log.php">' . htmlspecialchars(count($bp) === 3 ? $bp[2] : 'BACKUP: no report yet') . "</a>\n";
+?>
   &middot; <a href="/stakeholders/help.php#cookies">Only a sign-in cookie</a>
   &middot; <a href="https://github.com/51monharr15/SIG-Stakeholder-Database" target="_blank">Based on the SIG Stakeholder Database</a> (AGPL)
 </footer>

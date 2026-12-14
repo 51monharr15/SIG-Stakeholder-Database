@@ -55,6 +55,8 @@ require 'includes/header.php';
 </div>
 
 <?php show_flash(); ?>
+<?php $bs = is_readable(__DIR__ . '/backup_status.txt') ? explode('|', (string)fgets(fopen(__DIR__ . '/backup_status.txt', 'r')), 3) : []; ?>
+<?php if (($bs[0] ?? '') === 'failed'): ?><p style="color:#b00020"><strong><a href="backup_log.php" style="color:#b00020">Backup failed. See the log.</a></strong></p><?php endif; ?>
 
 <div class="stats-grid">
   <?php

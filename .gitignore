@@ -10,3 +10,4 @@ FullDataAndSchema.sql
 data/
 uploads/photos/
 auth_config.php
+backup_status.txt
