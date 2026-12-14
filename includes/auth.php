@@ -667,9 +667,44 @@ function after_login_redirect(): void {
 
 /* ---------- Email ---------- */
 
+/**
+ * Turns the plain text of an email into a tidy plain version and a formatted HTML version.
+ * A link is written {{words to show|https://address}}: the HTML shows a proper link on the words, the plain version
+ * shows the words then the address. A blank line starts a new paragraph; a line of three dashes is a divider.
+ */
+function email_render(string $text): array {
+    $text  = str_replace("\r\n", "\n", $text);
+    $parts = preg_split('/\{\{([^|}]+)\|([^}]+)\}\}/', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+    $plain = '';
+    $html  = '';
+    for ($i = 0; $i < count($parts); $i++) {
+        if ($i % 3 === 0) {
+            $plain .= $parts[$i];
+            $html  .= htmlspecialchars($parts[$i], ENT_QUOTES, 'UTF-8');
+        } elseif ($i % 3 === 1) {
+            $label = trim($parts[$i]);
+            $url   = trim($parts[$i + 1]);
+            $plain .= $label . ': ' . $url;
+            $html  .= '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" style="color:#1a5fb4">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
+            $i++;
+        }
+    }
+    $blocks = preg_split('/\n{2,}/', trim($html));
+    $out = '';
+    foreach ($blocks as $b) {
+        $b = trim($b);
+        if ($b === '') continue;
+        if (preg_match('/^-{3,}$/', $b)) { $out .= '<hr style="border:0;border-top:1px solid #ccc;margin:18px 0">'; continue; }
+        $out .= '<p style="margin:0 0 14px 0">' . nl2br($b, false) . '</p>';
+    }
+    $htmlDoc = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:36em">' . $out . '</div>';
+    return [str_replace("\n", "\r\n", trim($plain) . "\n"), $htmlDoc];
+}
+
 function send_email(string $to, string $subject, string $text, ?string $replyTo = null, ?string $replyName = null): bool {
     $subject   = trim(preg_replace('/[\r\n]+/', ' ', $subject));
     $replyName = $replyName ? trim(preg_replace('/[\r\n"<>]+/', ' ', $replyName)) : null;
+    [$text, $htmlBody] = email_render($text);
     $m = auth_config()['mail'];
     $mailer = $m['mailer_file'] ?? '';
     $cfgFile = $m['config_file'] ?? '';
@@ -681,7 +716,7 @@ function send_email(string $to, string $subject, string $text, ?string $replyTo 
             if (!empty($m['from_email'])) $cfg['mail']['from_email'] = $m['from_email'];
             $cfg['mail']['reply_to']      = $replyTo ?: '';
             $cfg['mail']['reply_to_name'] = $replyName ?: '';
-            $r = sig_send_mail($cfg, $to, $subject, $text);
+            $r = sig_send_mail($cfg, $to, $subject, $text, $htmlBody);
             if (!$r['ok']) error_log('send_email: ' . $r['error']);
             return $r['ok'];
         }

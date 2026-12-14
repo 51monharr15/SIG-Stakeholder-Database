@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $subject = trim((string)($_POST['subject'] ?? ''));
     $body    = trim((string)($_POST['body'] ?? ''));
+    $body    = str_replace(['{{', '}}'], ['{ {', '} }'], $body); // a message can't carry the email link markup
     $senderName = user_label($me);
     if (!$replyTo)                                $error = 'Your entry has no email address for replies. Add one to your entry first.';
     elseif ($usedToday >= $limit)                 $error = 'You\'ve reached today\'s limit of ' . $limit . '. Try again tomorrow.';
@@ -67,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $text = "$senderName, an admin of $groupName in the " . group_full() . " stakeholder database, has sent this message to everyone linked to $groupName.\n"
                   . "Reply to this email to answer $senderName directly.\n\n---\n\n$body\n\n---\n"
                   . "You're receiving this because the " . group_full() . " stakeholder database lists you with $groupName. "
-                  . "To stop messages from database users: " . unsubscribe_link($pdo, (int)$r['person_id']) . "\n";
+                  . "{{Stop messages from database users|" . unsubscribe_link($pdo, (int)$r['person_id']) . "}}\n";
             if (send_email($r['email'], $subject, $text, $replyTo, $senderName)) $sent++;
         }
         $pdo->prepare('INSERT INTO message_log (sender_user_id, group_type, group_id, via, recipients) VALUES (?,?,?,?,?)')
@@ -82,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $text = "$senderName, a user of the " . group_full() . " stakeholder database, has sent you a message.\n"
               . "Reply to this email to answer $senderName directly. They don't see your email address unless you reply.\n\n---\n\n$body\n\n---\n"
               . "You're receiving this because the " . group_full() . " stakeholder database has an entry for you. "
-              . "To stop messages from database users: " . unsubscribe_link($pdo, $personId) . "\n";
+              . "{{Stop messages from database users|" . unsubscribe_link($pdo, $personId) . "}}\n";
         $ok = send_email($to, $subject, $text, $replyTo, $senderName);
         if ($ok) {
             $pdo->prepare('INSERT INTO message_log (sender_user_id, recipient_person_id, via, via_id) VALUES (?,?,?,?)')
