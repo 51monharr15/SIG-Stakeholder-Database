@@ -9,6 +9,8 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
   <title><?= htmlspecialchars($pageTitle) ?> — Stroke Ecosystem</title>
   <?php $appBuild = trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')) ?: 'dev'; ?>
   <link rel="stylesheet"  href="/stakeholders/css/style.css?v=<?= htmlspecialchars($appBuild) ?>">
+  <link rel="icon" type="image/png" href="/stakeholders/favicon.php?s=32&amp;v=<?= htmlspecialchars($appBuild) ?>">
+  <link rel="apple-touch-icon" href="/stakeholders/favicon.php?s=180&amp;v=<?= htmlspecialchars($appBuild) ?>">
 </head>
 <body>
 <nav class="site-nav">
