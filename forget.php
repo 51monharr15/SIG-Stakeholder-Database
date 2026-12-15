@@ -1,4 +1,4 @@
-<?php // stakeholders/forget.php — "Remove my entry and my login" (the right to be forgotten)
+<?php // stakeholders/forget.php — removing a person from the register (the right to be forgotten)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
@@ -8,6 +8,9 @@ $token = (string)($_REQUEST['t'] ?? '');
 $me    = current_user();
 $msg   = '';
 $error = '';
+$who   = '';   // the name of the person whose entry this page is about, when known
+if ($pid && ($pr = person_row($pdo, $pid)) && $pr['full_name'] !== FORGOTTEN_NAME) $who = trim(($pr['title_before'] ? $pr['title_before'] . ' ' : '') . $pr['full_name']);
+$whoOr = $who !== '' ? $who : 'the person';
 
 // The signed-in owner of the entry can do it straight away
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'self') {
@@ -16,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'self') {
         forget_person($pdo, $pid, sender_email($pdo, $me));
         $_SESSION = [];
         session_regenerate_id(true);
-        set_flash('success', 'You have been removed from the register. Your entry now reads "' . FORGOTTEN_NAME . '", and your sign-in has been deleted.');
+        set_flash('success', 'The entry for ' . $whoOr . ' now reads "' . FORGOTTEN_NAME . '", and the sign-in for ' . $whoOr . ' has been deleted. You are signed out.');
         redirect('login.php');
     }
     redirect('forget.php');
@@ -36,11 +39,13 @@ if ($token !== '') {
         $entries = entries_for_email($pdo, $email);
         $target  = (int)$req['person_id'];
         if ($target && in_array($target, $entries, true)) {
+            $nm = ($tr = person_row($pdo, $target)) ? $tr['full_name'] : 'the person';
             forget_person($pdo, $target, $email);
-            $msg = 'Done. You have been removed from the register.';
+            $msg = 'Done. The entry for ' . $nm . ' now reads "' . FORGOTTEN_NAME . '", and the personal details and sign-in for ' . $nm . ' have been deleted.';
         } elseif (!$target && $entries) {
-            foreach ($entries as $e) forget_person($pdo, $e, $email);
-            $msg = 'Done. You have been removed from the register.';
+            $names = [];
+            foreach ($entries as $e) { $names[] = ($tr = person_row($pdo, $e)) ? $tr['full_name'] : 'the person'; forget_person($pdo, $e, $email); }
+            $msg = 'Done. The entries for ' . implode(' and ', $names) . ' now read "' . FORGOTTEN_NAME . '", and the personal details and sign-ins have been deleted.';
         } elseif ($target) {
             todo_add($pdo, 'forget_check', 'Someone confirmed the address ' . $email . ' and asked for an entry to be forgotten, but that address isn\'t on the entry. Check before forgetting it.',
                      null, null, $target, ['email' => $email]);
@@ -60,38 +65,38 @@ if ($token !== '') {
         $t = random_token();
         $pdo->prepare('INSERT INTO forget_requests (token_hash, person_id, email, expires_at) VALUES (?,?,?, NOW() + INTERVAL 7 DAY)')
             ->execute([hash('sha256', $t), $pid ?: null, $email]);
-        send_templated($email, 'forget-confirm', ['group_full' => group_full(), 'link' => auth_url('forget.php?t=' . $t)]);
-        $msg = 'We\'ve emailed a confirmation link to ' . $email . '. Nothing happens until you click it.';
+        send_templated($email, 'forget-confirm', ['group_full' => group_full(), 'name' => $who !== '' ? $who : 'the person with this email address', 'link' => auth_url('forget.php?t=' . $t)]);
+        $msg = 'We have emailed a confirmation link to ' . $email . '. The register stays unchanged until that link is opened and the confirm button on the page it opens is pressed.';
     }
 }
 
-$pageTitle   = 'Remove my entry and my login';
-$breadcrumbs = [['label' => 'Remove my entry and my login']];
+$pageTitle   = $who !== '' ? 'Remove ' . $who . ' from this register' : 'Remove a person from this register';
+$breadcrumbs = [['label' => $pageTitle]];
 require 'includes/header.php';
 ?>
-<div class="page-header"><h1>Remove my entry and my login</h1></div>
+<div class="page-header"><h1><?= h($pageTitle) ?></h1></div>
 <?php show_flash(); ?>
 <div class="card login-box"><div class="card-body">
 <?php if ($msg): ?>
   <div class="alert alert-success"><?= h($msg) ?></div>
 <?php elseif ($token !== '' && !$error): ?>
-  <p>Press the button to confirm. Your entry will read "<?= h(FORGOTTEN_NAME) ?>": your name, contact details, ORCID iD, town, photo and notes are removed, and any sign-in is deleted. The posts you held stay listed against their organisations and projects, without your name. We keep a scrambled form of your email address so you aren't added again.</p>
+  <p>Press the button to confirm. After you press it, the entry for the person this link was sent for will read "<?= h(FORGOTTEN_NAME) ?>": your name, contact details, ORCID iD, town, photo and notes are removed, and any sign-in is deleted. The posts you held stay listed against their organisations and projects, without your name. We keep a scrambled form of your email address so you aren't added again.</p>
   <form method="POST"><?= csrf_field() ?><input type="hidden" name="t" value="<?= h($token) ?>">
-    <button class="btn btn-primary">Yes, remove me</button></form>
+    <button class="btn btn-primary">Confirm: remove this person from the register</button></form>
 <?php else: ?>
   <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
   <?php if ($me && $pid && (int)$me['person_id'] === $pid): ?>
-    <p>This is your entry. Removing it replaces your name with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
-    <form method="POST" onsubmit="return confirm('Remove yourself from the register? This can\'t be undone.')"><?= csrf_field() ?>
+    <p>This is the entry for <?= h($who) ?>, and you are signed in as <?= h($who) ?>. Removing the entry replaces the name <?= h($who) ?> with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
+    <form method="POST" onsubmit="return confirm('Remove <?= h(addslashes($who)) ?> from the register? This can\'t be undone.')"><?= csrf_field() ?>
       <input type="hidden" name="person_id" value="<?= $pid ?>"><input type="hidden" name="do" value="self">
-      <button class="btn btn-danger btn-danger-solid">Remove me now</button></form>
+      <button class="btn btn-danger btn-danger-solid">Remove <?= h($who) ?> from the register now</button></form>
   <?php else: ?>
-    <p>Give your email address. We'll email you a link to confirm it's yours, and nothing happens until you click it.</p>
+    <p><?= $who !== '' ? 'To remove ' . h($who) . ' from this register, give the email address held for ' . h($who) . '.' : 'To remove a person from this register, give that person\'s email address.' ?> We will email that address a link. The register stays unchanged until the link is opened and its confirm button is pressed.</p>
     <form method="POST"><?= csrf_field() ?>
       <?php if ($pid): ?><input type="hidden" name="person_id" value="<?= $pid ?>"><?php endif; ?>
-      <div class="form-group"><label for="email">Your email address</label>
+      <div class="form-group"><label for="email">Email address<?= $who !== '' ? ' of ' . h($who) : '' ?></label>
         <input type="email" id="email" name="email" class="form-control" required placeholder="name@uni.edu"></div>
-      <button class="btn btn-primary">Email me a confirmation link</button>
+      <button class="btn btn-primary">Email a confirmation link to this address</button>
     </form>
   <?php endif; ?>
 <?php endif; ?>
