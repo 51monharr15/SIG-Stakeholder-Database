@@ -75,13 +75,13 @@ require 'includes/header.php';
 <?php if ($msg): ?>
   <div class="alert alert-success"><?= h($msg) ?></div>
 <?php elseif ($token !== '' && !$error): ?>
-  <p>Press the button to confirm. Your entry will read "<?= h(FORGOTTEN_NAME) ?>": your name, contact details, ORCID iD, town, photo, notes and role titles are removed, and any sign-in is deleted. We keep a scrambled form of your email address so you aren't added again.</p>
+  <p>Press the button to confirm. Your entry will read "<?= h(FORGOTTEN_NAME) ?>": your name, contact details, ORCID iD, town, photo and notes are removed, and any sign-in is deleted. The posts you held stay listed against their organisations and projects, without your name. We keep a scrambled form of your email address so you aren't added again.</p>
   <form method="POST"><?= csrf_field() ?><input type="hidden" name="t" value="<?= h($token) ?>">
     <button class="btn btn-primary">Yes, remove me</button></form>
 <?php else: ?>
   <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
   <?php if ($me && $pid && (int)$me['person_id'] === $pid): ?>
-    <p>This is your entry. Removing it replaces your name with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo, notes and role titles, and deletes your sign-in.</p>
+    <p>This is your entry. Removing it replaces your name with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
     <form method="POST" onsubmit="return confirm('Remove yourself from the register? This can\'t be undone.')"><?= csrf_field() ?>
       <input type="hidden" name="person_id" value="<?= $pid ?>"><input type="hidden" name="do" value="self">
       <button class="btn btn-danger btn-danger-solid">Remove me now</button></form>

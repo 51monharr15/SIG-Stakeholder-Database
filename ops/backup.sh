@@ -98,11 +98,11 @@ made "$D/settings-$TODAY.tar.gz"
 # --- recovery instructions travel with every month's backups ---
 [ -f "$ROOT/REBUILD.md" ] && cp "$ROOT/REBUILD.md" "$D/REBUILD.md"
 
-# --- keep every file for 12 months; older months keep only their baselines ---
+# --- keep every file for 12 months, then delete the month, so removed details age out ---
 CUT=$(date -d '12 months ago' +%Y-%m)
 for old in "$ROOT"/20??-??; do
   m=$(basename "$old"); [[ "$m" < "$CUT" ]] || continue
-  find "$old" -type f ! -name '*baseline*' -delete 2>/dev/null
+  find "$old" -type f -delete 2>/dev/null; rmdir "$old" 2>/dev/null
 done
 say "month folder $D now holds $(du -sb "$D" | cut -f1) bytes; disk free $(FREE) bytes"
 say "done $TODAY"

@@ -19,7 +19,7 @@ function on_do_not_list(PDO $pdo, ?string $email, ?string $orcid = null): bool {
 }
 
 /**
- * Forgets a person: name replaced, contact details, ORCID iD, town, photo, notes and role titles and emails removed,
+ * Forgets a person: name replaced, contact details, ORCID iD, town, photo, notes and role emails and notes removed (role titles stay: the post belongs to its organisation),
  * self-declared categories removed, their sign-in deleted, and earlier copies in the change log, claims and to-do list blanked.
  * Their roles stay, so organisations and projects still count them. The request email (and ORCID iD) go on the do-not-list.
  */
@@ -35,8 +35,8 @@ function forget_person(PDO $pdo, int $pid, ?string $requestEmail): void {
         $pdo->prepare('UPDATE persons SET full_name = ?, preferred_name = NULL, sort_as = ?, orcid = NULL, country = NULL, town = NULL, latitude = NULL, longitude = NULL,
                        photo_file = NULL, email = NULL, phone = NULL, address = NULL, notes = NULL, accept_messages = 0, unsubscribe_token = NULL WHERE person_id = ?')
             ->execute([FORGOTTEN_NAME, 'zzz ' . FORGOTTEN_NAME, $pid]);
-        $pdo->prepare('UPDATE person_organisation_roles SET role_title = NULL, email = NULL, notes = NULL WHERE person_id = ?')->execute([$pid]);
-        $pdo->prepare('UPDATE person_project_roles SET role_title = NULL, email = NULL, notes = NULL WHERE person_id = ?')->execute([$pid]);
+        $pdo->prepare('UPDATE person_organisation_roles SET email = NULL, notes = NULL WHERE person_id = ?')->execute([$pid]);
+        $pdo->prepare('UPDATE person_project_roles SET email = NULL, notes = NULL WHERE person_id = ?')->execute([$pid]);
         $pdo->prepare('DELETE l FROM person_category_links l JOIN person_categories c ON c.category_id = l.category_id WHERE l.person_id = ? AND c.self_only = 1')->execute([$pid]);
         $pdo->prepare("DELETE FROM entity_sources WHERE entity_type = 'person' AND entity_id = ?")->execute([$pid]);
 
