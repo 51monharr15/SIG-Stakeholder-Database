@@ -864,7 +864,16 @@ function render_admin_line(PDO $pdo, string $kind, int $id): string {
     $props = admin_proposals_for_scope($pdo, $kind, $id);
     if ($props) {
         $pn = [];
-        foreach ($props as $pr) $pn[] = '<a href="person_detail.php?id=' . (int)$pr['person_id'] . '">' . h($pr['full_name']) . '</a>';
+        $meU = current_user();
+        foreach ($props as $pr) {
+            $x = '<a href="person_detail.php?id=' . (int)$pr['person_id'] . '">' . h($pr['full_name']) . '</a>';
+            if ($meU && (is_superadmin($meU) || (int)$pr['raised_by'] === (int)$meU['user_id'])) {
+                $x .= '<form method="POST" action="admin_action.php" class="inline-form">' . $hidden
+                    . '<input type="hidden" name="action" value="withdraw_proposal"><input type="hidden" name="todo_id" value="' . (int)$pr['todo_id'] . '">'
+                    . '<button class="link-button" title="Withdraw this proposal" onclick="return confirm(\'Withdraw the proposal of ' . h(addslashes($pr['full_name'])) . '?\')">×</button></form>';
+            }
+            $pn[] = $x;
+        }
         $out .= '<br><span class="cell-meta" style="display:inline">Proposed, waiting for them to accept: ' . implode(', ', $pn) . '</span>';
     }
     if ($isOrg ? can_edit_org($pdo, $id) : can_edit_project($pdo, $id)) {

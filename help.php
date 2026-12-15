@@ -223,7 +223,7 @@ require 'includes/header.php';
   <li>Each <a href="organisations.php">organisation</a> and <a href="projects.php">project</a> page has an <strong>Admins</strong> line.</li>
   <li>Any admin, or a system admin, can add or remove admins there. Only people who have signed in at least once can be added directly.</li>
   <li>Whoever adds an organisation or project is recorded as its creator and is not made admin. Records with no creator show "system".</li>
-  <li>The creator, or an admin, can <strong>propose</strong> anyone in the database as admin, with no email or claimed entry needed. Each proposal is one item on the to-do list. The proposed person accepts or declines it on their account page after claiming their own entry, and becomes admin by accepting. Proposing yourself counts as accepting. Until any admin is in place, the creator can edit and delete the record.</li>
+  <li>The creator, or an admin, can <strong>propose</strong> anyone in the database as admin, with no email or claimed entry needed. Each proposal shows on the Admins line as "Proposed, waiting for them to accept". It is not on the to-do list, because an admin has nothing to do. The proposed person accepts or declines it on their account page after claiming their own entry, and becomes admin by accepting. Whoever made the proposal, or a system admin, can withdraw it with the × beside the name. Proposing yourself counts as accepting. Until any admin is in place, the creator can edit and delete the record.</li>
   <li>A system admin can also assign an admin directly. Both routes end with the record having an assigned admin.</li>
   <li>One person can be admin of any number of organisations and projects. <a href="account.php">Your account</a> lists them.</li>
 </ul>
@@ -235,7 +235,6 @@ require 'includes/header.php';
 <h2 id="todo">A3. The to-do list</h2>
 <p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When new items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
 <p>Any item can be marked <strong>I'm looking into it</strong>: it stays on the list as In progress, showing who took it and when, and anyone who can see it can add to its note, take it over, or close it. Each item has links to message the people involved. Closed items move to <strong>Done recently</strong>, ten at a time, with their notes.</p>
-<p>Admin proposals appear here too, one item per person and record. They are read only: the proposed person answers them, and they close as Accepted, Declined, or Withdrawn if the record is deleted.</p>
 <p>Items about a project or organisation go to its admins. Everything else goes to system admins, who see the whole list. Nobody is emailed about them.</p>
 
 <h2 id="merging">A4. Duplicate entries</h2>

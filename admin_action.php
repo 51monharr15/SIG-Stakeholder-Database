@@ -64,6 +64,12 @@ switch ($action) {
         set_flash($ok ? 'success' : 'warning', $msg);
         break;
 
+    case 'withdraw_proposal':
+        [$ok, $msg] = admin_proposal_withdraw_one($pdo, (int)($_POST['todo_id'] ?? 0));
+        $log('withdraw_proposal', null, 0, ['todo_id' => (int)($_POST['todo_id'] ?? 0)]);
+        set_flash($ok ? 'success' : 'warning', $msg);
+        break;
+
     case 'grant_super':
     case 'revoke_super':
         if (!is_superadmin($me)) $deny('Only a system admin can do that.');

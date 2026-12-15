@@ -131,7 +131,7 @@ $sql = "SELECT t.*, p.full_name, ru.person_id AS raised_person, COALESCE(rp.full
         LEFT JOIN users du ON du.user_id = t.done_by   LEFT JOIN persons dp ON dp.person_id = du.person_id
         LEFT JOIN organisations o ON t.scope_type = 'organisation' AND o.organisation_id = t.scope_id
         LEFT JOIN projects pj ON t.scope_type = 'project' AND pj.project_id = t.scope_id
-        WHERE $where AND ";
+        WHERE $where AND t.kind <> 'admin_proposal' AND ";
 $open = $pdo->prepare($sql . 't.done_at IS NULL ORDER BY t.todo_id');
 $open->execute($args);
 $open = $open->fetchAll(PDO::FETCH_ASSOC);
@@ -197,7 +197,6 @@ require 'includes/header.php';
         ?>
         <?php if ($t['progress_by']): ?><div class="todo-progress-line">In progress: <?= h($t['progress_name'] ?? '') ?> since <?= h(date('j M H:i', strtotime($t['progress_at']))) ?></div><?php endif; ?>
         <?php if ($t['note']): ?><div class="todo-note"><?= nl2br(h($t['note'])) ?></div><?php endif; ?>
-        <?php if ($t['kind'] !== 'admin_proposal'): ?>
         <form method="POST" class="todo-note-form"><?= csrf_field() ?>
           <input type="hidden" name="todo_id" value="<?= (int)$t['todo_id'] ?>">
           <input name="note" class="form-control input-inline" placeholder="Add a note for other admins, for example: emailed them 13 Dec">
@@ -206,12 +205,10 @@ require 'includes/header.php';
             <button class="btn btn-sm btn-secondary" name="do" value="progress"><?= $t['progress_by'] ? 'Take it over' : 'I\'m looking into it' ?></button>
           <?php endif; ?>
         </form>
-        <?php endif; ?>
       </td>
       <td><?= $scopeLink($t) ?></td>
       <td class="todo-actions">
-        <?php if ($t['kind'] === 'admin_proposal'): ?><span class="cell-meta" style="display:inline">Waiting for the proposed person to accept or decline. Nothing for you to do.</span><?php $btns = []; else:
-              $btns = $buttons[$t['kind']] ?? ['ok' => 'Acknowledged']; endif;
+        <?php $btns = $buttons[$t['kind']] ?? ['ok' => 'Acknowledged'];
               if ($t['kind'] === 'email_not_me' && $t['person_id'] && person_is_bare($pdo, (int)$t['person_id'])) $btns['delete_entry'] = 'Delete this entry'; ?>
         <?php if (isset($btns['delete_entry'])): ?><div class="cell-meta" style="display:block">This entry has nothing on it but a name.</div><?php endif; ?>
         <?php foreach ($btns as $do => $label): ?>

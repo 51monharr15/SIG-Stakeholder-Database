@@ -6,8 +6,9 @@
 //    on probation after claiming an entry with a typed-in email address. System admins are exempt.
 //  * A record has an owner once it is claimed (person) or has an admin (organisation, project).
 //  * Until it has an owner, the person who created it can edit and delete it. A blank creator means "system".
-//  * The creator may propose admins. A proposal is one to-do item per person per organisation or project. The proposed
-//    person accepts or declines it after claiming their own entry, and becomes admin on accepting.
+//  * The creator may propose admins. A proposal is one row per person per organisation or project, kept in admin_todos but
+//    never shown on the to-do list (nobody there has anything to do). The proposed person accepts or declines it after
+//    claiming their own entry, and becomes admin on accepting. The proposer or a system admin can withdraw it.
 
 /* ---------- Who may add ---------- */
 
@@ -173,7 +174,7 @@ function admin_proposals_for_person(PDO $pdo, int $personId): array {
 /** Open proposals for an organisation or project, with the proposed people's names. */
 function admin_proposals_for_scope(PDO $pdo, string $kind, int $scopeId): array {
     try {
-        $st = $pdo->prepare("SELECT t.todo_id, p.person_id, p.full_name FROM admin_todos t JOIN persons p ON p.person_id = t.person_id
+        $st = $pdo->prepare("SELECT t.todo_id, t.raised_by, p.person_id, p.full_name FROM admin_todos t JOIN persons p ON p.person_id = t.person_id
                              WHERE t.kind = 'admin_proposal' AND t.done_at IS NULL AND t.scope_type = ? AND t.scope_id = ? ORDER BY t.todo_id");
         $st->execute([$kind, $scopeId]);
         return $st->fetchAll(PDO::FETCH_ASSOC);
@@ -194,6 +195,19 @@ function admin_proposals_answer(PDO $pdo, array $me, array $acceptIds): void {
                 ->execute([(int)$me['user_id'], 'admin_proposals.php', (string)$t['scope_type'], (int)$t['scope_id'], $yes ? 'accept_admin' : 'decline_admin', json_encode(['todo_id' => (int)$t['todo_id'], 'user_id' => (int)$me['user_id']])]);
         } catch (Throwable $e) { /* log only */ }
     }
+}
+
+/** The proposer or a system admin withdraws an open proposal. Returns [ok, message]. */
+function admin_proposal_withdraw_one(PDO $pdo, int $todoId): array {
+    $me = current_user();
+    if (!$me) return [false, 'Sign in first.'];
+    $st = $pdo->prepare("SELECT * FROM admin_todos WHERE todo_id = ? AND kind = 'admin_proposal' AND done_at IS NULL");
+    $st->execute([$todoId]);
+    $t = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$t) return [false, 'That proposal has already been answered or withdrawn.'];
+    if (!is_superadmin($me) && (int)$t['raised_by'] !== (int)$me['user_id']) return [false, 'Only whoever made the proposal, or a superadmin, can withdraw it.'];
+    $pdo->prepare('UPDATE admin_todos SET done_at = NOW(), done_by = ?, outcome = ? WHERE todo_id = ?')->execute([(int)$me['user_id'], 'Withdrawn by ' . user_label($me), $todoId]);
+    return [true, 'Proposal withdrawn.'];
 }
 
 /** An organisation or project is being deleted: close its open proposals. */

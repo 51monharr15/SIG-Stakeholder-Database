@@ -90,7 +90,6 @@ function todo_open_count(PDO $pdo): int {
 }
 
 function todo_can_handle(PDO $pdo, array $t): bool {
-    if ($t['kind'] === 'admin_proposal') return false;   // answered by the proposed person, not by an admin
     if (is_superadmin()) return true;
     if ($t['scope_type'] === 'organisation') return is_org_admin($pdo, (int)$t['scope_id']);
     if ($t['scope_type'] === 'project')      return is_project_admin($pdo, (int)$t['scope_id']);
