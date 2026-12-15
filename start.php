@@ -12,7 +12,7 @@ require 'includes/header.php';
   <div class="subtitle">Five minutes. The full details are in <a href="help.php">How this works</a>.</div></div></div>
 
 <div class="help">
-<p>The Stroke Ecosystem Stakeholder Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them.</p>
+<p>The Stroke Stakeholder Ecosystem Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them.</p>
 
 <h2>1. Look around</h2>
 <p>Use the menu at the top: <a href="persons.php">People</a>, <a href="organisations.php">Organisations</a>, <a href="projects.php">Projects</a>, the <a href="map.php">Map</a>.</p>

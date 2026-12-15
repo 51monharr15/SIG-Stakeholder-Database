@@ -48,8 +48,8 @@ require 'includes/header.php';
 
 <div class="page-header">
   <div>
-    <h1>Stroke Ecosystem — Stakeholder Map</h1>
-    <div class="subtitle">The Stroke Ecosystem Stakeholder Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them. · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">How this works</a></div>
+    <h1>Stroke Stakeholder Ecosystem</h1>
+    <div class="subtitle">The Stroke Stakeholder Ecosystem Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them. · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">How this works</a></div>
   </div>
   <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">Visit the SIG Community<hr><br></a>
 </div>
@@ -149,6 +149,7 @@ require 'includes/header.php';
   <div class="card">
     <div class="card-header"><hr><h2>Quick Actions</h2></div>
     <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.5rem;">
+      <?php if (!current_user()): ?><p style="width:100%;margin:0 0 .25rem">These buttons add records. Pressing one asks you to sign in first, then brings you back.</p><?php endif; ?>
       <a href="person_form.php"              class="btn btn-primary btn-sm">Add person</a>
       <a href="organisation_form.php"        class="btn btn-primary btn-sm">Add organisation</a>
       <a href="project_form.php"             class="btn btn-primary btn-sm">Add project</a>

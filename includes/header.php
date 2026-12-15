@@ -6,7 +6,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
 <head><meta charset="utf-8">
   
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= htmlspecialchars($pageTitle) ?> — Stroke Ecosystem</title>
+  <title><?= htmlspecialchars($pageTitle) ?> — Stroke Stakeholder Ecosystem</title>
   <?php $appBuild = trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')) ?: 'dev'; ?>
   <link rel="stylesheet"  href="/stakeholders/css/style.css?v=<?= htmlspecialchars($appBuild) ?>">
   <link rel="icon" type="image/png" href="/stakeholders/favicon.php?s=32&amp;v=<?= htmlspecialchars($appBuild) ?>">
@@ -14,7 +14,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
 </head>
 <body>
 <nav class="site-nav">
-  <a href="/stakeholders/index.php" class="nav-brand">&#9673; Stroke Ecosystem</a>
+  <a href="/stakeholders/index.php" class="nav-brand">&#9673; Stroke Stakeholder Ecosystem</a>
   <a href="/stakeholders/index.php">Home</a>
   <span class="nav-sep">|</span>
   <a href="/stakeholders/persons.php">People</a>

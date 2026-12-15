@@ -1,4 +1,4 @@
-<?php // stakeholders/forget.php — "Remove me from this register" (the right to be forgotten)
+<?php // stakeholders/forget.php — "Remove my entry and my login" (the right to be forgotten)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
@@ -65,11 +65,11 @@ if ($token !== '') {
     }
 }
 
-$pageTitle   = 'Remove me from this register';
-$breadcrumbs = [['label' => 'Remove me from this register']];
+$pageTitle   = 'Remove my entry and my login';
+$breadcrumbs = [['label' => 'Remove my entry and my login']];
 require 'includes/header.php';
 ?>
-<div class="page-header"><h1>Remove me from this register</h1></div>
+<div class="page-header"><h1>Remove my entry and my login</h1></div>
 <?php show_flash(); ?>
 <div class="card login-box"><div class="card-body">
 <?php if ($msg): ?>

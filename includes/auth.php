@@ -673,9 +673,13 @@ function after_login_redirect(): void {
  * message) can never add a link of its own.
  */
 function email_from_template(string $name, array $vars): ?array {
-    $file = __DIR__ . '/../email_templates/' . preg_replace('/[^a-z-]/', '', $name) . '.md';
+    return template_from_file(__DIR__ . '/../email_templates/' . preg_replace('/[^a-z-]/', '', $name) . '.md', $vars);
+}
+
+/** Reads one template file (a Subject line, a blank line, then the text) and fills it in. See email_from_template(). */
+function template_from_file(string $file, array $vars): ?array {
     $raw = is_readable($file) ? file_get_contents($file) : false;
-    if ($raw === false) { error_log('email template missing: ' . $name); return null; }
+    if ($raw === false) { error_log('template missing: ' . $file); return null; }
     $raw = trim(preg_replace('/<!--.*?-->/s', '', str_replace("\r\n", "\n", $raw)));
     $subject = '';
     if (preg_match('/^Subject:[ \t]*(.*)\n?/', $raw, $m)) { $subject = trim($m[1]); $raw = substr($raw, strlen($m[0])); }
@@ -686,6 +690,12 @@ function email_from_template(string $name, array $vars): ?array {
         }, $t);
     };
     return [trim(preg_replace('/[\r\n]+/', ' ', $fill($subject))), $fill($body)];
+}
+
+/** The text of a page from page_text/<name>.md, as HTML paragraphs (no subject). Empty string if the file is missing. */
+function page_text_html(string $name, array $vars = []): string {
+    $t = template_from_file(__DIR__ . '/../page_text/' . preg_replace('/[^a-z-]/', '', $name) . '.md', $vars);
+    return $t ? email_render($t[1], true)[1] : '';
 }
 
 /** Sends a templated email. False if the template is missing or the send fails. */
@@ -699,7 +709,7 @@ function send_templated(string $to, string $template, array $vars, ?string $repl
  * A link is written {{words to show|https://address}}: the HTML shows a proper link on the words, the plain version
  * shows the words then the address. A blank line starts a new paragraph; a line of three dashes is a divider.
  */
-function email_render(string $text): array {
+function email_render(string $text, bool $bare = false): array {
     $text  = str_replace("\r\n", "\n", $text);
     $parts = preg_split('/\{\{([^|}]+)\|([^}]+)\}\}/', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
     $plain = '';
@@ -716,14 +726,16 @@ function email_render(string $text): array {
             $i++;
         }
     }
+    $html = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $html);
     $blocks = preg_split('/\n{2,}/', trim($html));
     $out = '';
     foreach ($blocks as $b) {
         $b = trim($b);
         if ($b === '') continue;
         if (preg_match('/^-{3,}$/', $b)) { $out .= '<hr style="border:0;border-top:1px solid #ccc;margin:18px 0">'; continue; }
-        $out .= '<p style="margin:0 0 14px 0">' . nl2br($b, false) . '</p>';
+        $out .= $bare ? '<p>' . nl2br($b, false) . '</p>' : '<p style="margin:0 0 14px 0">' . nl2br($b, false) . '</p>';
     }
+    if ($bare) return ['', $out];
     $htmlDoc = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:36em">' . $out . '</div>';
     $plain = preg_replace('/\n{3,}/', "\n\n", trim($plain)) . "\n";
     return [str_replace("\n", "\r\n", $plain), $htmlDoc];
@@ -973,14 +985,20 @@ function auth_filter_output(string $html): string {
     try {
         $html = preg_replace_callback('#<a\b[^>]*\bhref="(?:/stakeholders/)?([a-z_]+_(?:form|delete)\.php)(?:\?([^"]*))?"[^>]*>.*?</a>#si', function ($m) use ($pdo) {
             parse_str(html_entity_decode($m[2] ?? '', ENT_QUOTES), $q);
-            return auth_can_use($pdo, $m[1], $q, [], 'GET') ? $m[0] : '';
+            if (auth_can_use($pdo, $m[1], $q, [], 'GET')) return $m[0];
+            if (current_user()) return '';
+            // Signed out: keep the button, but send the visitor to sign in first, then back to this page.
+            $target = '/stakeholders/' . $m[1] . (isset($m[2]) && $m[2] !== '' ? '?' . $m[2] : '');
+            return preg_replace('#\bhref="[^"]*"#', 'href="/stakeholders/login.php?next=' . htmlspecialchars(rawurlencode(html_entity_decode($target, ENT_QUOTES)), ENT_QUOTES) . '"', $m[0], 1);
         }, $html);
         $html = preg_replace_callback('#<form\b[^>]*\baction="(?:/stakeholders/)?([a-z_]+_delete\.php)(?:\?[^"]*)?"[^>]*>.*?</form>#si', function ($m) use ($pdo) {
             $post = [];
             if (preg_match_all('#<input\b[^>]*\bname="([^"]+)"[^>]*\bvalue="([^"]*)"#i', $m[0], $ins, PREG_SET_ORDER)) {
                 foreach ($ins as $in) $post[$in[1]] = html_entity_decode($in[2], ENT_QUOTES);
             }
-            return auth_can_use($pdo, $m[1], [], $post, 'POST') ? $m[0] : '';
+            if (auth_can_use($pdo, $m[1], [], $post, 'POST')) return $m[0];
+            if (current_user()) return '';
+            return '<a class="btn btn-sm btn-danger" href="/stakeholders/login.php?next=' . htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? ''), ENT_QUOTES) . '">Sign in to delete</a>';
         }, $html);
     } catch (Throwable $e) {
         error_log('auth_filter_output: ' . $e->getMessage());
