@@ -149,7 +149,7 @@ require 'includes/header.php';
   <div class="card">
     <div class="card-header"><hr><h2>Quick Actions</h2></div>
     <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.5rem;">
-      <?php if (!current_user()): ?><p style="width:100%;margin:0 0 .25rem">These buttons add records. Pressing one asks you to sign in first, then brings you back.</p><?php endif; ?>
+      <?php if (!current_user()): ?><p style="width:100%;margin:0 0 .25rem">The buttons below add records. Pressing a button asks you to sign in, then opens the page behind that button.</p><?php endif; ?>
       <a href="person_form.php"              class="btn btn-primary btn-sm">Add person</a>
       <a href="organisation_form.php"        class="btn btn-primary btn-sm">Add organisation</a>
       <a href="project_form.php"             class="btn btn-primary btn-sm">Add project</a>

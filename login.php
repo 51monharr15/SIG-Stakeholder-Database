@@ -46,16 +46,16 @@ require 'includes/header.php';
   <div class="alert alert-info">You were signed out because the page wasn't used for a while. Sign in again to carry on.</div>
 <?php endif; ?>
 <?php show_flash(); ?>
-<?php if (!empty($_GET['next']) && empty($_POST)): ?><div class="alert alert-info">Sign in to make that change. You will come straight back to it.</div><?php endif; ?>
+<?php if (!empty($_GET['next']) && empty($_POST)): ?><div class="alert alert-info">Sign in to make the change you asked for. After signing in, the page behind the button you pressed opens.</div><?php endif; ?>
 <div class="alert alert-warning" id="cookie-warning" hidden>Your browser is refusing to let us remember that you're signed in, so signing in won't work. Change your browser's privacy setting to let stroke.logicalmodel.net remember you, then reload this page. <a href="help.php#cookies">Why we need this</a>.</div>
 <div class="card login-box">
   <div class="card-body">
-    <?= page_text_html('sign-in') ?>
-    <div class="keep-line">
-      <div>Stay signed in</div>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="shared" checked> till I leave the site or up to 5 minutes idle time (strongly suggested on shared computers)</label><br>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="10080"> up to 1 week idle</label><br>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="43200"> up to 1 month idle</label><br>
+    <div class="tight-text"><style>.tight-text p{margin:0 0 .3rem}</style><?= page_text_html('sign-in') ?></div>
+    <div class="keep-line" style="margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline">
+      <span>Stay signed in</span>
+      <label class="checkbox-line"><input type="radio" name="keep_choice" value="shared" checked> till I leave the site or up to 5 minutes idle time (strongly suggested on shared computers)</label>
+      <label class="checkbox-line"><input type="radio" name="keep_choice" value="10080"> up to 1 week idle</label>
+      <label class="checkbox-line"><input type="radio" name="keep_choice" value="43200"> up to 1 month idle</label>
       <label class="checkbox-line"><input type="radio" name="keep_choice" value="525600"> up to 1 year idle</label>
     </div>
     <?php if ($providers): ?>
