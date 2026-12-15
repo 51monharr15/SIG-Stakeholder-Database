@@ -329,7 +329,7 @@ function find_person_clusters(PDO $pdo): array {
     foreach ($sids as $x => $a) for ($y = $x + 1; $y < count($sids); $y++) {
         $b = $sids[$y];
         [$fa, $ga] = $split[$a]; [$fb, $gb] = $split[$b];
-        if (strlen($fa) < 5 || strlen($fb) < 5 || levenshtein($fa, $fb) > 1) continue;
+        if (strlen($fa) < 5 || strlen($fb) < 5 || levenshtein($fa, $fb) > 2 || $fa[0] !== $fb[0]) continue;
         if (substr($ga, 0, 3) !== substr($gb, 0, 3)) continue;
         $apply(['Possibly the same, spelled differently|' . min($a, $b) . '-' . max($a, $b) => [$a, $b]]);
     }
