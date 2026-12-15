@@ -7,6 +7,12 @@ require 'includes/helpers.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
+// Adding needs a sign-in and a login old enough; every Add goes through the same search-first step
+if ($id <= 0) {
+    require_may_add($pdo, 'project', '/stakeholders/project_form.php' . (isset($_GET['name']) ? '?name=' . rawurlencode((string)$_GET['name']) : ''));
+    if (add_check_needed()) { $addKind = 'project'; include __DIR__ . '/includes/add_check_page.php'; exit; }
+}
+
 $project = [
     'name'         => '',
     'acronym'      => '',
@@ -119,7 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $project['url']          !== '' ? $project['url']          : null,
             ]);
             $newId = (int)$pdo->lastInsertId();
-            set_flash('success', 'Project added.');
+            record_creator($pdo, 'project', $newId);
+            $proposalNotes = admin_proposals_from_form($pdo, 'project', $newId);
+            set_flash($proposalNotes ? 'warning' : 'success', trim('Project added. ' . implode(' ', $proposalNotes)));
             redirect('project_detail.php?id=' . $newId);
         }
     }
@@ -155,6 +163,7 @@ require 'includes/header.php';
   <?php endif; ?>
 
   <form method="post" class="detail-form">
+    <p class="field-hint"><span class="required">*</span> means required. Everything else is optional.</p>
     <div class="form-group">
       <label for="name">Name <span class="required">*</span></label>
       <input type="text" id="name" name="name"
@@ -235,7 +244,10 @@ require 'includes/header.php';
       <label for="description" title="What the project does, in a sentence or two">Description</label>
       <textarea id="description" name="description" rows="6"
                 class="form-control"><?= h($project['description']) ?></textarea>
+      <div class="field-hint">Shown on the public record of this project.</div>
     </div>
+
+    <?php if (!$editing) echo render_admin_proposal_fields($pdo, 'project'); ?>
 
     <div class="form-actions">
       <button type="submit" id="save-button" class="btn btn-primary btn-save" name="save">

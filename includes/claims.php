@@ -446,7 +446,7 @@ function my_emails_on_person(PDO $pdo, int $personId): array {
 function render_link_person_picker(PDO $pdo, string $kind, int $id): string {
     if (!feature('link_person')) return '';
     $isOrg = $kind === 'organisation';
-    if (!($isOrg ? is_org_admin($pdo, $id) : is_project_admin($pdo, $id))) return '';
+    if (!($isOrg ? can_edit_org($pdo, $id) : can_edit_project($pdo, $id))) return '';
     fill_missing_sort_keys($pdo);
     $people = $pdo->query("SELECT person_id, full_name, town FROM persons ORDER BY COALESCE(NULLIF(sort_as, ''), full_name)")->fetchAll(PDO::FETCH_ASSOC);
     $form = $isOrg ? 'person_org_role_form.php?organisation_id=' : 'person_project_role_form.php?project_id=';

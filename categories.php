@@ -1,9 +1,9 @@
-<?php // stakeholders/categories.php — the list of person categories and their pin colours (superadmins)
+<?php // stakeholders/categories.php — the list of person categories and their pin colours (system admins)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can change categories.'); redirect('help.php#map-categories'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can change categories.'); redirect('help.php#map-categories'); }
 $me = current_user();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

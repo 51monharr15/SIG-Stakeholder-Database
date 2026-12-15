@@ -153,7 +153,7 @@ $buttons = [
     'category_request' => ['add_category' => 'Add it', 'reject' => 'Turn down'],
 ];
 $scopeLink = function (array $t): string {
-    if (!$t['scope_type']) return 'Superadmins';
+    if (!$t['scope_type']) return 'System admins';
     $url = $t['scope_type'] === 'organisation' ? 'organisation_detail.php' : 'project_detail.php';
     return '<a href="' . $url . '?id=' . (int)$t['scope_id'] . '">' . h($t['scope_name'] ?? $t['scope_type']) . '</a> admins';
 };
@@ -163,7 +163,7 @@ $breadcrumbs = [['label' => 'To-do']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>To-do</h1>
-  <div class="subtitle"><?= help_link('todo') ?> Things waiting for an admin. You see the ones for projects and organisations you're an admin of<?= is_superadmin() ? ', and as a superadmin, everything' : '' ?>.</div></div></div>
+  <div class="subtitle"><?= help_link('todo') ?> Things waiting for an admin. You see the ones for projects and organisations you're an admin of<?= is_superadmin() ? ', and as a system admin, everything' : '' ?>.</div></div></div>
 <?php show_flash(); ?>
 
 <?php if (!$open): ?>
@@ -197,6 +197,7 @@ require 'includes/header.php';
         ?>
         <?php if ($t['progress_by']): ?><div class="todo-progress-line">In progress: <?= h($t['progress_name'] ?? '') ?> since <?= h(date('j M H:i', strtotime($t['progress_at']))) ?></div><?php endif; ?>
         <?php if ($t['note']): ?><div class="todo-note"><?= nl2br(h($t['note'])) ?></div><?php endif; ?>
+        <?php if ($t['kind'] !== 'admin_proposal'): ?>
         <form method="POST" class="todo-note-form"><?= csrf_field() ?>
           <input type="hidden" name="todo_id" value="<?= (int)$t['todo_id'] ?>">
           <input name="note" class="form-control input-inline" placeholder="Add a note for other admins, for example: emailed them 13 Dec">
@@ -205,10 +206,12 @@ require 'includes/header.php';
             <button class="btn btn-sm btn-secondary" name="do" value="progress"><?= $t['progress_by'] ? 'Take it over' : 'I\'m looking into it' ?></button>
           <?php endif; ?>
         </form>
+        <?php endif; ?>
       </td>
       <td><?= $scopeLink($t) ?></td>
       <td class="todo-actions">
-        <?php $btns = $buttons[$t['kind']] ?? ['ok' => 'Acknowledged'];
+        <?php if ($t['kind'] === 'admin_proposal'): ?><span class="cell-meta" style="display:inline">Waiting for the proposed person to accept or decline. Nothing for you to do.</span><?php $btns = []; else:
+              $btns = $buttons[$t['kind']] ?? ['ok' => 'Acknowledged']; endif;
               if ($t['kind'] === 'email_not_me' && $t['person_id'] && person_is_bare($pdo, (int)$t['person_id'])) $btns['delete_entry'] = 'Delete this entry'; ?>
         <?php if (isset($btns['delete_entry'])): ?><div class="cell-meta" style="display:block">This entry has nothing on it but a name.</div><?php endif; ?>
         <?php foreach ($btns as $do => $label): ?>

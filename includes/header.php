@@ -33,7 +33,7 @@ if (!isset($pageTitle)) $pageTitle = 'Stakeholder System';
       <a href="/stakeholders/account.php"><?= htmlspecialchars(user_label($navUser)) ?></a>
       <?php $navTodo = (function_exists('todo_open_count') && isset($pdo)) ? todo_open_count($pdo) : 0; ?>
       <?php if ($navTodo > 0): ?><a href="/stakeholders/todo.php" class="nav-badge-link" title="Items waiting for an admin">To-do <span class="nav-badge"><?= $navTodo ?></span></a><?php endif; ?>
-      <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php" title="Tools for superadmins">Admins</a><?php endif; ?>
+      <?php if (is_superadmin($navUser)): ?><a href="/stakeholders/admins.php" title="Tools for system admins">Admins</a><?php endif; ?>
       <a href="/stakeholders/logout.php">Sign out</a>
     <?php else: ?>
       <a href="/stakeholders/login.php">Sign in</a>

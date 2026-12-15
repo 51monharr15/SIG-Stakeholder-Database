@@ -1,9 +1,9 @@
 <?php // stakeholders/includes/switches.php — release switches and the admin to-do list
 //
-// Release switches for experimental features. Each is enabled for None, Superadmins, Admins, Testers or All; each level
-// includes the ones before it (superadmins and admins are always testers). "All" is still experimental: it can be turned off.
+// Release switches for experimental features. Each is enabled for None, System admins, Admins, Testers or All; each level
+// includes the ones before it (system admins and admins are always testers). "All" is still experimental: it can be turned off.
 // When a feature is declared live, its line here and its feature() checks are removed from the code, so it simply becomes
-// part of the database and leaves the list. A feature with no setting yet is for Superadmins.
+// part of the database and leaves the list. A feature with no setting yet is for System admins.
 
 function feature_list(): array {
     // Empty: every feature built so far has been declared live (14 Dec 2026, before any rollout). Add a line here for each new experimental feature.
@@ -44,16 +44,16 @@ function feature(string $name, ?array $u = null): bool {
 
 /** The choices, as shown on the Admins page: "Feature enabled for …" */
 function feature_levels(): array {
-    return ['off' => 'None', 'superadmins' => 'Superadmins', 'admins' => 'Admins', 'testers' => 'Testers', 'everyone' => 'All'];
+    return ['off' => 'None', 'superadmins' => 'System admins', 'admins' => 'Admins', 'testers' => 'Testers', 'everyone' => 'All'];
 }
 
 function feature_label(string $v): string {
-    return feature_levels()[$v] ?? 'Superadmins';
+    return feature_levels()[$v] ?? 'System admins';
 }
 
 /* ---------- Admin to-do list ---------- */
 
-/** Adds an item. $scopeType 'organisation' or 'project' sends it to that record's admins (and superadmins); null to superadmins only. */
+/** Adds an item. $scopeType 'organisation' or 'project' sends it to that record's admins (and system admins); null to system admins only. */
 function todo_add(PDO $pdo, string $kind, string $summary, ?string $scopeType = null, ?int $scopeId = null, ?int $personId = null, array $data = []): void {
     $u = current_user();
     $pdo->prepare('INSERT INTO admin_todos (kind, scope_type, scope_id, person_id, raised_by, summary, data_json) VALUES (?,?,?,?,?,?,?)')
@@ -81,7 +81,7 @@ function todo_open_count(PDO $pdo): int {
     if (!feature('todo')) return 0;
     try {
         [$where, $args] = todo_visible_where();
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM admin_todos t WHERE t.done_at IS NULL AND t.progress_by IS NULL AND $where");
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM admin_todos t WHERE t.done_at IS NULL AND t.progress_by IS NULL AND t.kind <> 'admin_proposal' AND $where");
         $stmt->execute($args);
         return (int)$stmt->fetchColumn();
     } catch (Throwable $e) {
@@ -90,13 +90,14 @@ function todo_open_count(PDO $pdo): int {
 }
 
 function todo_can_handle(PDO $pdo, array $t): bool {
+    if ($t['kind'] === 'admin_proposal') return false;   // answered by the proposed person, not by an admin
     if (is_superadmin()) return true;
     if ($t['scope_type'] === 'organisation') return is_org_admin($pdo, (int)$t['scope_id']);
     if ($t['scope_type'] === 'project')      return is_project_admin($pdo, (int)$t['scope_id']);
     return false;
 }
 
-/** The names the database can send as: [['short' => 'SIG', 'full' => 'Stroke Improvement Group'], ...]. Superadmins keep the list on the Sender names page. */
+/** The names the database can send as: [['short' => 'SIG', 'full' => 'Stroke Improvement Group'], ...]. System admins keep the list on the Sender names page. */
 function group_names(): array {
     global $pdo;
     static $list = null;

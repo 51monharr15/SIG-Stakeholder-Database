@@ -4,7 +4,7 @@
 //   .htaccess password  read everything (unchanged)
 //   signed in           plus edit your own person record; create organisations and projects
 //   admin of org/project plus edit it and the links to it (roles, funding, tags); grant the same to others
-//   superadmin          everything; grant superadmin
+//   system admin          everything; grant system admin
 //
 // Settings live in auth_config.php next to config.php (not in git). See auth_config.example.php.
 
@@ -130,8 +130,8 @@ function has_any_admin_scope(PDO $pdo): bool {
 function can_edit_entity(PDO $pdo, string $type, int $id): bool {
     switch ($type) {
         case 'person':       return can_edit_person($pdo, $id);
-        case 'organisation': return is_org_admin($pdo, $id);
-        case 'project':      return is_project_admin($pdo, $id);
+        case 'organisation': return can_edit_org($pdo, $id);
+        case 'project':      return can_edit_project($pdo, $id);
         default:             return is_superadmin();
     }
 }
@@ -174,27 +174,27 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
     switch ($script) {
         case 'person_form.php':
             $id = $g('id');
-            if ($id > 0) return [can_edit_person($pdo, $id), 'Only this person, their record\'s creator before they sign in, or a superadmin can edit these details.', 'person', $id, 'persons', 'person_id'];
+            if ($id > 0) return [can_edit_person($pdo, $id), 'Only this person, their record\'s creator before they sign in, or a system admin can edit these details.', 'person', $id, 'persons', 'person_id'];
             return [$signedIn, 'Sign in to add a person.', 'person', 0, 'persons', 'person_id'];
 
         case 'person_delete.php':
             $id = $p('id');
-            return [can_delete_person($pdo, $id), 'Only a superadmin can delete a person who has signed in.', 'person', $id, 'persons', 'person_id'];
+            return [can_delete_person($pdo, $id), 'Only a system admin can delete a person who has signed in.', 'person', $id, 'persons', 'person_id'];
 
         case 'organisation_form.php':
             $id = $g('id');
-            if ($id > 0) return [is_org_admin($pdo, $id), 'Only this organisation\'s admins or a superadmin can edit it.', 'organisation', $id, 'organisations', 'organisation_id'];
+            if ($id > 0) return [can_edit_org($pdo, $id), 'Only this organisation\'s admins, or a system admin, or its creator until it has an admin, can edit it.', 'organisation', $id, 'organisations', 'organisation_id'];
             return [$signedIn, 'Sign in to add an organisation.', 'organisation', 0, 'organisations', 'organisation_id'];
 
         case 'project_form.php':
             $id = $g('id');
-            if ($id > 0) return [is_project_admin($pdo, $id), 'Only this project\'s admins or a superadmin can edit it.', 'project', $id, 'projects', 'project_id'];
+            if ($id > 0) return [can_edit_project($pdo, $id), 'Only this project\'s admins, or a system admin, or its creator until it has an admin, can edit it.', 'project', $id, 'projects', 'project_id'];
             return [$signedIn, 'Sign in to add a project.', 'project', 0, 'projects', 'project_id'];
 
         case 'organisation_delete.php':
-            return [is_superadmin(), 'Only a superadmin can delete an organisation.', 'organisation', $p('id'), 'organisations', 'organisation_id'];
+            return [can_delete_org($pdo, $p('id')), 'Only a system admin, or the creator until the organisation has an admin, can delete an organisation.', 'organisation', $p('id'), 'organisations', 'organisation_id'];
         case 'project_delete.php':
-            return [is_superadmin(), 'Only a superadmin can delete a project.', 'project', $p('id'), 'projects', 'project_id'];
+            return [can_delete_project($pdo, $p('id')), 'Only a system admin, or the creator until the project has an admin, can delete a project.', 'project', $p('id'), 'projects', 'project_id'];
 
         case 'person_org_role_form.php':
         case 'person_org_role_delete.php':
@@ -210,9 +210,9 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
                 else return [has_any_admin_scope($pdo), 'Sign in as an organisation admin to add roles.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id'];
             }
             $ok = (bool)$orgs;
-            foreach ($orgs as $o) $ok = $ok && is_org_admin($pdo, $o);
+            foreach ($orgs as $o) $ok = $ok && can_edit_org($pdo, $o);
             $self = !$ok && auth_own_role_ok($pdo, 'person_organisation_roles', 'person_org_role_id', $id, $GET, $POST, $post, $script === 'person_org_role_delete.php');
-            return [$ok || $self, 'Only that organisation\'s admins or a superadmin can change who is linked to it. You can change your own roles.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id', $self ? ['organisation', $p('organisation_id')] : null];
+            return [$ok || $self, 'Only that organisation\'s admins or a system admin can change who is linked to it. You can change your own roles.', 'person_org_role', $id, 'person_organisation_roles', 'person_org_role_id', $self ? ['organisation', $p('organisation_id')] : null];
 
         case 'person_project_role_form.php':
         case 'person_project_role_delete.php':
@@ -227,9 +227,9 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
                 else return [has_any_admin_scope($pdo), 'Sign in as a project admin to add roles.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id'];
             }
             $ok = (bool)$projs;
-            foreach ($projs as $x) $ok = $ok && is_project_admin($pdo, $x);
+            foreach ($projs as $x) $ok = $ok && can_edit_project($pdo, $x);
             $self = !$ok && auth_own_role_ok($pdo, 'person_project_roles', 'person_project_role_id', $id, $GET, $POST, $post, $script === 'person_project_role_delete.php');
-            return [$ok || $self, 'Only that project\'s admins or a superadmin can change who is linked to it. You can change your own roles.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id', $self ? ['project', $p('project_id')] : null];
+            return [$ok || $self, 'Only that project\'s admins or a system admin can change who is linked to it. You can change your own roles.', 'person_project_role', $id, 'person_project_roles', 'person_project_role_id', $self ? ['project', $p('project_id')] : null];
 
         case 'project_funding_form.php':
         case 'project_funding_delete.php':
@@ -243,8 +243,8 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
                 else return [has_any_admin_scope($pdo), 'Sign in as a project admin to add funding.', 'project_funding', $id, 'project_funding', 'project_funding_id'];
             }
             $ok = (bool)$projs;
-            foreach ($projs as $x) $ok = $ok && is_project_admin($pdo, $x);
-            return [$ok, 'Only that project\'s admins or a superadmin can change its funding.', 'project_funding', $id, 'project_funding', 'project_funding_id'];
+            foreach ($projs as $x) $ok = $ok && can_edit_project($pdo, $x);
+            return [$ok, 'Only that project\'s admins or a system admin can change its funding.', 'project_funding', $id, 'project_funding', 'project_funding_id'];
 
         case 'entity_domain_form.php':
         case 'entity_domain_delete.php':
@@ -254,7 +254,7 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
             if ($row) $targets[] = [$row['entity_type'], (int)$row['entity_id']];
             if ($post && !empty($POST['entity_type'])) $targets[] = [(string)$POST['entity_type'], $p('entity_id')];
             if (!$post && !$row && !empty($GET['entitytype'])) $targets[] = [(string)$GET['entitytype'], $g('entityid')];
-            if (!$targets) return [is_superadmin(), 'Only a superadmin can do this.', 'entity_domain', $id, 'entity_domains', 'entity_domain_id'];
+            if (!$targets) return [is_superadmin(), 'Only a system admin can do this.', 'entity_domain', $id, 'entity_domains', 'entity_domain_id'];
             $ok = true;
             foreach ($targets as $t) $ok = $ok && can_edit_entity($pdo, $t[0], $t[1]);
             return [$ok, 'Only someone who can edit that record can change its domain tags.', 'entity_domain', $id, 'entity_domains', 'entity_domain_id'];
@@ -262,15 +262,15 @@ function auth_check_page(PDO $pdo, string $script, ?array $GET = null, ?array $P
         case 'domain_form.php':
         case 'domain_delete.php':
             $id = $script === 'domain_delete.php' ? $p('id') : $g('id');
-            return [is_superadmin(), 'Only a superadmin can change the list of domains.', 'domain', $id, 'domains', 'domain_id'];
+            return [is_superadmin(), 'Only a system admin can change the list of domains.', 'domain', $id, 'domains', 'domain_id'];
         case 'framework_form.php':
         case 'framework_delete.php':
             $id = $script === 'framework_delete.php' ? $p('id') : $g('id');
-            return [is_superadmin(), 'Only a superadmin can change frameworks.', 'framework', $id, 'frameworks', 'framework_id'];
+            return [is_superadmin(), 'Only a system admin can change frameworks.', 'framework', $id, 'frameworks', 'framework_id'];
         case 'funding_scheme_form.php':
         case 'funding_scheme_delete.php':
             $id = $script === 'funding_scheme_delete.php' ? $p('id') : $g('id');
-            return [is_superadmin(), 'Only a superadmin can change funding schemes.', 'funding_scheme', $id, 'funding_schemes', 'funding_scheme_id'];
+            return [is_superadmin(), 'Only a system admin can change funding schemes.', 'funding_scheme', $id, 'funding_schemes', 'funding_scheme_id'];
 
     }
     return null;
@@ -352,7 +352,7 @@ function auth_refuse(string $reason): void {
     if (!current_user()) {
         echo '<p><a class="btn btn-primary" href="login.php?next=' . h(urlencode($_SERVER['REQUEST_URI'] ?? '')) . '">Sign in</a></p>';
     } else {
-        echo '<p>You\'re signed in as ' . h(user_label(current_user())) . '. Ask one of the record\'s admins, or a superadmin, to make the change or to make you an admin.</p>';
+        echo '<p>You\'re signed in as ' . h(user_label(current_user())) . '. Ask one of the record\'s admins, or a system admin, to make the change or to make you an admin.</p>';
     }
     echo '<p><a href="help.php#permissions">Who can change what</a> · <a href="javascript:history.back()">Go back</a></p>';
     require dirname(__DIR__) . '/includes/footer.php';
@@ -395,14 +395,14 @@ function edit_log_begin(PDO $pdo, string $page, ?string $etype, int $eid, ?strin
                 ->execute([$uid, $page, $etype, $id ?: null, $action, $allowed ? 1 : 0,
                            $before ? json_encode($before, JSON_UNESCAPED_UNICODE) : null,
                            $after ? json_encode($after, JSON_UNESCAPED_UNICODE) : null]);
-            // A new person, organisation or project: record its creator, and make them admin of what they made
+            // A new person, organisation or project: record its creator. Creators are not made admin; they may propose admins.
             if ($action === 'create' && $uid && $id > 0) {
                 if ($table === 'persons') {
                     $pdo->prepare('UPDATE persons SET created_by_user_id = ? WHERE person_id = ? AND created_by_user_id IS NULL')->execute([$uid, $id]);
                 } elseif ($table === 'organisations') {
-                    $pdo->prepare('INSERT IGNORE INTO user_org_admins (user_id, organisation_id, granted_by) VALUES (?,?,?)')->execute([$uid, $id, $uid]);
+                    record_creator($pdo, 'organisation', $id);
                 } elseif ($table === 'projects') {
-                    $pdo->prepare('INSERT IGNORE INTO user_project_admins (user_id, project_id, granted_by) VALUES (?,?,?)')->execute([$uid, $id, $uid]);
+                    record_creator($pdo, 'project', $id);
                 }
             }
         } catch (Throwable $e) {
@@ -492,6 +492,17 @@ function enabled_providers(): array {
  * Finishes any sign-in. Finds or creates the user, attaches the login, claims a person record where it can.
  * $verifiedEmail: an address the provider has confirmed belongs to them (or null).
  */
+/** An ORCID iD fits a person record when the record has none (and no other record holds it) or already holds this one. */
+function claim_orcid_fits(PDO $pdo, int $personId, string $orcid): bool {
+    $st = $pdo->prepare('SELECT orcid FROM persons WHERE person_id = ?');
+    $st->execute([$personId]);
+    $has = trim((string)$st->fetchColumn());
+    if ($has !== '') return $has === $orcid;
+    $st = $pdo->prepare('SELECT 1 FROM persons WHERE orcid = ?');
+    $st->execute([$orcid]);
+    return !$st->fetchColumn();
+}
+
 function finish_login(PDO $pdo, string $provider, string $subject, ?string $verifiedEmail, ?string $name, ?string $orcid = null): int {
     $verifiedEmail = $verifiedEmail ? strtolower(trim($verifiedEmail)) : null;
 
@@ -506,6 +517,10 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
     $invitePerson = 0;
     $claimMethod  = null;
     $claimEmail   = $verifiedEmail;
+    $probation    = false;   // claimed with an email address the claimant typed in: cannot add others for 72 hours
+    $saveOrcid    = null;    // the claimant's ORCID iD, saved on a record that had none
+    $orcidClaimed = (int)($_SESSION['claim_orcid_person'] ?? 0);
+    unset($_SESSION['claim_orcid_person']);
     if (!empty($_SESSION['invite_token'])) {
         $stmt = $pdo->prepare('SELECT invite_id, person_id, sent_to, typed_email FROM user_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
         $stmt->execute([hash('sha256', $_SESSION['invite_token'])]);
@@ -516,10 +531,21 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
             // A claim link sent to a typed-in address fills a blank email on the entry
             if ($inv['typed_email'] && $inv['sent_to']) {
                 $pdo->prepare('UPDATE persons SET email = ? WHERE person_id = ? AND (email IS NULL OR email = \'\')')->execute([$inv['sent_to'], $invitePerson]);
+                // Signing in with an ORCID iD that is not another entry's, or is this entry's own, confirms the claim at once.
+                // Any other way in (Google, LinkedIn, an email link) means 72 hours before the claimant can add others.
+                if ($orcid && claim_orcid_fits($pdo, $invitePerson, $orcid)) { $saveOrcid = $orcid; $claimMethod = 'claim link to typed email, ORCID iD given'; }
+                else $probation = true;
             }
             $pdo->prepare('UPDATE user_invites SET used_at = NOW() WHERE invite_id = ?')->execute([$inv['invite_id']]);
         }
         unset($_SESSION['invite_token']);
+    }
+
+    // "Claim with my ORCID iD" on an entry with no email: the iD given confirms the claim at once
+    if (!$invitePerson && $orcid && $orcidClaimed > 0 && claim_orcid_fits($pdo, $orcidClaimed, $orcid)) {
+        $st = $pdo->prepare('SELECT 1 FROM persons WHERE person_id = ? AND (email IS NULL OR email = \'\')');
+        $st->execute([$orcidClaimed]);
+        if ($st->fetchColumn()) { $invitePerson = $orcidClaimed; $claimMethod = 'ORCID iD given'; $claimEmail = $orcid; $saveOrcid = $orcid; }
     }
 
     // Otherwise match a person record: verified ORCID iD, then a verified email that matches exactly one person
@@ -538,7 +564,7 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
     }
 
     if (!$uid && $matchPerson) {
-        // The person may already have a user (for example the first superadmin, set up in the database)
+        // The person may already have a user (for example the first system admin, set up in the database)
         $stmt = $pdo->prepare('SELECT user_id FROM users WHERE person_id = ?');
         $stmt->execute([$matchPerson]);
         $uid = (int)$stmt->fetchColumn();
@@ -556,6 +582,12 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
             $pdo->prepare('UPDATE users SET person_id = ? WHERE user_id = ?')->execute([$matchPerson, $uid]);
             record_claim($pdo, $matchPerson, $uid, $claimMethod ?: 'sign-in', $claimEmail);
             $_SESSION['first_claim'] = 1;
+            if ($saveOrcid && $matchPerson === $invitePerson) {
+                $pdo->prepare('UPDATE persons SET orcid = ? WHERE person_id = ? AND (orcid IS NULL OR orcid = \'\')')->execute([$saveOrcid, $matchPerson]);
+            }
+            if ($probation && $matchPerson === $invitePerson) {
+                try { $pdo->prepare('UPDATE users SET trusted_from = NOW() + INTERVAL 72 HOUR WHERE user_id = ?')->execute([$uid]); } catch (Throwable $e) { error_log('trusted_from: ' . $e->getMessage()); }
+            }
         }
     }
 
@@ -594,6 +626,7 @@ function finish_login(PDO $pdo, string $provider, string $subject, ?string $veri
             $steps[] = 'choose_entry.php';
         }
     }
+    if (!empty($urow['person_id']) && admin_proposals_for_person($pdo, (int)$urow['person_id'])) $steps[] = 'admin_proposals.php';
     if (empty($urow['person_id']) && feature('find_me', $urow)) $steps[] = 'find_me.php';
     if ($steps) $_SESSION['after_login'] = $steps;
     return $uid;
@@ -805,7 +838,7 @@ function render_admin_line(PDO $pdo, string $kind, int $id): string {
     $hidden = csrf_field() . '<input type="hidden" name="' . $col . '" value="' . $id . '"><input type="hidden" name="back" value="' . $back . '">';
 
     $out = '<p class="inline-field"><strong>Admins</strong>' . help_link('admins') . ': ';
-    if (!$admins) $out .= '<span class="cell-empty">none yet (superadmins can always edit)</span>';
+    if (!$admins) $out .= '<span class="cell-empty">none yet (until there is one, the person who added it and system admins can edit it)</span>';
     $names = [];
     foreach ($admins as $a) {
         $n = $a['person_id'] ? '<a href="person_detail.php?id=' . (int)$a['person_id'] . '">' . h($a['label']) . '</a>' : h($a['label']);
@@ -826,6 +859,25 @@ function render_admin_line(PDO $pdo, string $kind, int $id): string {
             $out .= '<option value="' . (int)$u['user_id'] . '">' . h($u['label']) . '</option>';
         }
         $out .= '</select> <button class="btn btn-sm btn-secondary">Add</button></form>';
+    }
+    // Proposed admins who have not yet accepted, and the form to propose one
+    $props = admin_proposals_for_scope($pdo, $kind, $id);
+    if ($props) {
+        $pn = [];
+        foreach ($props as $pr) $pn[] = '<a href="person_detail.php?id=' . (int)$pr['person_id'] . '">' . h($pr['full_name']) . '</a>';
+        $out .= '<br><span class="cell-meta" style="display:inline">Proposed, waiting for them to accept: ' . implode(', ', $pn) . '</span>';
+    }
+    if ($isOrg ? can_edit_org($pdo, $id) : can_edit_project($pdo, $id)) {
+        $opts = '';
+        foreach ($pdo->query("SELECT full_name FROM persons ORDER BY COALESCE(NULLIF(sort_as, ''), full_name)")->fetchAll(PDO::FETCH_COLUMN) as $n) $opts .= '<option value="' . h($n) . '">';
+        $dl = 'dl' . $kind . $id;
+        $out .= '<br><form method="POST" action="admin_action.php" class="inline-form">' . $hidden
+              . '<input type="hidden" name="action" value="propose_' . ($isOrg ? 'org' : 'project') . '_admin">'
+              . '<input type="text" name="person_name" list="' . $dl . '" class="form-control input-inline" placeholder="Propose an admin: start typing a name" autocomplete="off">'
+              . '<datalist id="' . $dl . '">' . $opts . '</datalist> <button class="btn btn-sm btn-secondary">Propose</button>';
+        $u = current_user();
+        if ($u && !empty($u['person_id'])) $out .= ' <button class="btn btn-sm btn-ghost" name="self" value="1" formnovalidate>Propose myself</button>';
+        $out .= '</form>';
     }
     return $out . '</p>';
 }
@@ -860,8 +912,13 @@ function render_person_signin_line(PDO $pdo, int $personId, ?string $email): str
         return $out . '</p>';
     }
     $out .= '<input type="email" name="email" required class="form-control input-inline" placeholder="Email to send the claim link to">'
-          . ' <button class="btn btn-sm btn-secondary">Claim this entry</button>';
-    return $out . '</form></p>';
+          . ' <button class="btn btn-sm btn-secondary">Claim this entry</button></form>';
+    // With an ORCID iD instead: confirms the claim at once
+    if (enabled_providers()['orcid'] ?? null) {
+        $out .= ' or <form method="POST" action="claim_orcid.php" class="inline-form">' . csrf_field()
+              . '<input type="hidden" name="person_id" value="' . $personId . '"><button class="btn btn-sm btn-secondary">Claim with my ORCID iD</button></form>';
+    }
+    return $out . '</p>';
 }
 
 /* ---------- Claims ---------- */
@@ -871,7 +928,7 @@ function record_claim(PDO $pdo, int $personId, int $userId, string $method, ?str
         ->execute([$personId, $userId, $method, $email]);
 }
 
-/** Who may see a person's contact details: the person, a superadmin, the record's creator before it's claimed,
+/** Who may see a person's contact details: the person, a system admin, the record's creator before it's claimed,
  *  and admins of any organisation or project the person is linked to. */
 function can_see_person_contact(PDO $pdo, int $personId): bool {
     $u = current_user();

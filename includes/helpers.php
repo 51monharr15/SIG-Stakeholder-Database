@@ -629,6 +629,8 @@ function fill_missing_sort_keys(PDO $pdo): void {
 
 /* ===== Sign-in and permissions (added 2026-12-12) ===== */
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/ownership.php';
+require_once __DIR__ . '/add_check.php';
 require_once __DIR__ . '/sitepass.php';
 require_once __DIR__ . '/remember.php';
 if (isset($pdo) && $pdo instanceof PDO && !defined('AUTH_NO_GUARD')) {

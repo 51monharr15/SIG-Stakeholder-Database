@@ -1,9 +1,9 @@
-<?php // stakeholders/merge.php — merge two entries for the same person (superadmins). Opened from Possible duplicates.
+<?php // stakeholders/merge.php — merge two entries for the same person (system admins). Opened from Possible duplicates.
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can merge entries.'); redirect('index.php'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can merge entries.'); redirect('index.php'); }
 
 $keep   = (int)($_REQUEST['keep'] ?? 0);
 $remove = (int)($_REQUEST['remove'] ?? 0);

@@ -1,9 +1,9 @@
-<?php // stakeholders/duplicates.php — people with more than one entry, and tidying them (superadmins)
+<?php // stakeholders/duplicates.php — people with more than one entry, and tidying them (system admins)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can use this page.'); redirect('index.php'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can use this page.'); redirect('index.php'); }
 
 /** Lower case, accents and punctuation removed (for organisation names). */
 $norm = function (string $s): string {

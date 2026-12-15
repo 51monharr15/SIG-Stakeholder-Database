@@ -14,6 +14,9 @@ if ($org === null) {
     redirect('organisations.php');
 }
 
+// Close any open proposals of admins for it (kept in the to-do history as withdrawn)
+admin_proposals_withdraw($pdo, 'organisation', $id);
+
 // Remove entity_domains for this organisation (polymorphic table has no FK cascade)
 $stmt = $pdo->prepare('DELETE FROM entity_domains WHERE entity_type = ? AND entity_id = ?');
 $stmt->execute(['organisation', $id]);

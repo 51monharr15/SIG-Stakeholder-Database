@@ -38,12 +38,12 @@ require 'includes/header.php';
     <strong>Appendix A. <a href="#appendix-admin">Administrator guide</a></strong>
     <ol style="list-style:none;padding-left:1rem" class="toc-admin">
       <li><a href="#admins">A1. Admins of organisations and projects</a></li>
-      <li><a href="#superadmins">A2. Superadmins</a></li>
+      <li><a href="#superadmins">A2. System admins</a></li>
       <li><a href="#todo">A3. The to-do list</a></li>
       <li><a href="#merging">A4. Duplicate entries</a></li>
       <li><a href="#change-log">A5. Change log</a></li>
       <li><a href="#rtbf-admin">A6. Right to be Forgotten requests</a></li>
-      <li><a href="#setup">A7. Setting up (for superadmins)</a></li>
+      <li><a href="#setup">A7. Setting up (for system admins)</a></li>
     </ol>
   </div>
 </div>
@@ -61,7 +61,7 @@ require 'includes/header.php';
 <p>The whole site sits behind one shared password, asked for on a page of ours before anything else. Anyone with that password can <strong>read everything</strong>. Nothing more is needed to look around.</p>
 <?= page_text_html('site-password') ?>
 <p>The password is there for privacy: the database names stroke survivors and carers, who are private people. Search engines are told not to list any of it.</p>
-<?php if (feature_setting('password_skip') !== 'off'): ?><p>People who have claimed their own entry can skip the password: they just sign in.<?= feature_setting('password_skip') === 'everyone' ? '' : ' (Being tried out by superadmins first.)' ?></p><?php endif; ?>
+<?php if (feature_setting('password_skip') !== 'off'): ?><p>People who have claimed their own entry can skip the password: they just sign in.<?= feature_setting('password_skip') === 'everyone' ? '' : ' (Being tried out by system admins first.)' ?></p><?php endif; ?>
 
 <h2 id="signing-in">3. Signing in</h2>
 <p>Signing in is only needed to <strong>change</strong> things. You can sign in with:</p>
@@ -82,13 +82,13 @@ require 'includes/header.php';
 <ul>
   <li><strong>Signing in with ORCID</strong> claims the entry that has your ORCID iD.</li>
   <li><strong>Signing in with your email</strong> claims the entry that has that address, either as its main email or on one of its roles. If your address is on several entries, you pick which one is you.</li>
-  <li><strong>The Claim button</strong> on an entry's Sign-in line. If the entry has an email, the button sends a claim link to it (shown as something like <code>s•••••@uni.edu</code>). If there's no email, it asks where to send the link. Open the link and sign in any way you like. The same button works when someone else presses it for you; the link still goes to the entry's email.</li>
+  <li><strong>The Claim button</strong> on an entry's Sign-in line. If the entry has an email, the button sends a claim link to it (shown as something like <code>s•••••@uni.edu</code>). If there's no email, it asks where to send the link: type an address you can open. Open the link and sign in any way you like. An entry claimed this way is on probation for 72 hours, during which you cannot add other people, organisations or projects. Beside it, <strong>Claim with my ORCID iD</strong> signs you in with ORCID and confirms the claim at once, with no wait, and your ORCID iD is saved on the entry. The same button works when someone else presses it for you; the link still goes to the entry's email.</li>
   <li><strong>"My email has changed"</strong>, beside the Claim button, if the address on your entry is out of date. You give your current address, an admin checks it, and the claim link goes there. The check stops anyone taking over someone else's entry. If the admin turns the request down, you're told by email at the address you gave.</li>
 </ul>
 <p>Once you have your entry, any other entry with your email on it offers <strong>Merge into my entry</strong> (everything on it moves into yours, and it's removed) or <strong>This isn't me</strong> (your address is taken off it, and the entry stays; if nothing else is on it, the admins can delete it). Either way the admins are told on the <a href="#todo">to-do list</a>.</p>
 <p>If an entry is you but someone else has claimed it, press <strong>That's me, I didn't claim this</strong> on it. The admins look into it.</p>
 <p>If you sign in and no entry matches, you're offered a search to find yourself, or <strong>Create my entry</strong>, filled in with your name and ORCID iD if you signed in with ORCID.</p>
-<p>Once an entry is claimed, nobody else can claim it. Superadmins see every claim, and how it was made, on the <a href="admins.php">Admins page</a>.</p>
+<p>Once an entry is claimed, nobody else can claim it. System admins see every claim, and how it was made, on the <a href="admins.php">Admins page</a>.</p>
 
 <h2 id="permissions">6. Who can change what</h2>
 <div class="table-wrap">
@@ -96,17 +96,20 @@ require 'includes/header.php';
   <thead><tr><th>You are</th><th>You can change</th><th>You can give</th></tr></thead>
   <tbody>
     <tr><td>Anyone with the site password</td><td>Nothing. Read only.</td><td>Nothing</td></tr>
-    <tr><td>Signed in</td><td>Your own details: name, contact details, town, photo, ORCID iD, categories, domain tags. Your own roles: you can add yourself to a project or organisation, change your role, or remove yourself. You can also create new people, organisations and projects, and <a href="#messaging">message</a> other users.</td><td>Nothing</td></tr>
+    <tr><td>Signed in</td><td>Your own details: name, contact details, town, photo, ORCID iD, categories, domain tags. Your own roles: you can add yourself to a project or organisation, change your role, or remove yourself. You can also add other people, organisations and projects once your login is 72 hours old (adding yourself is always allowed), and <a href="#messaging">message</a> other users.</td><td>Nothing</td></tr>
     <tr><td>Creator of a person entry</td><td>That person's details, until the person claims the entry. After that, the entry is theirs.</td><td>A claim link to that person</td></tr>
+    <tr><td>Creator of an organisation or project</td><td>That organisation or project, until it has an admin. After that it belongs to its admins.</td><td>Proposals of who should be its admin</td></tr>
     <tr><td><a href="#admins">Admin</a> of an organisation or project</td><td>That organisation or project, and its links: who is in it, their role title, years and notes, its funding and domain tags.</td><td>Admin of the same organisation or project</td></tr>
-    <tr><td><a href="#superadmins">Superadmin</a></td><td>Everything, including frameworks, funding schemes, the list of domains and categories, and deleting records</td><td>Superadmin, and admin of anything</td></tr>
+    <tr><td><a href="#superadmins">System admin</a></td><td>Everything, including frameworks, funding schemes, the list of domains and categories, and deleting records</td><td>System admin, and admin of anything</td></tr>
   </tbody>
 </table>
 </div>
 <p><strong>Example.</strong> Ann is in Project 1 and Project 2. Project 1's admin can change Ann's role on Project 1, but not Ann's own details or her role on Project 2. Ann can change her own details and her own roles. If she adds herself to Project 3, the connection shows straight away, and Project 3's admins get a to-do item to check it.</p>
 
+<p id="adding"><strong>Adding a person, organisation or project.</strong> Every Add button starts the same way: you type the name, and entries already in the database that could be the same are listed. You open one of them if it is the one you mean. Only if it is not there do you carry on to the form. You must be signed in, with a login at least 72 hours old and not on probation. The person who adds an organisation or project is not made its admin. You can propose people as admin, yourself included. Each person you propose is asked to accept once they have claimed their own entry, on their <a href="account.php">account page</a>, and becomes admin only by accepting. Until an admin is in place, the person who added the record can edit and delete it. After that, only its admins and system admins can.</p>
+
 <h2 id="contact-details">7. Who sees contact details</h2>
-<p>A person's email, phone and address are shown only to: the person themselves, the record's creator until the person claims it, admins of any organisation or project they're linked to, and superadmins. Everyone else sees that contact details are recorded, but not what they are.</p>
+<p>A person's email, phone and address are shown only to: the person themselves, the record's creator until the person claims it, admins of any organisation or project they're linked to, and system admins. Everyone else sees that contact details are recorded, but not what they are.</p>
 <p>A role can carry its own email, for example a work address for one organisation. That email is shown only to the person and that organisation's or project's admins.</p>
 
 <h2 id="messaging">8. Messaging other users</h2>
@@ -118,7 +121,7 @@ require 'includes/header.php';
   <li><strong>Admins</strong> of an organisation or project can message everyone linked to it, from its page. Each person gets their own copy.</li>
   <li><strong>Limits:</strong> <?= (int)auth_config()['messages']['per_user_per_day'] ?> messages a day per person, <?= (int)auth_config()['messages']['admin_group_per_day'] ?> group messages a day per admin, and one message a day to the same person.</li>
   <li><strong>Opting out:</strong> anyone can turn messages from other users off on <a href="account.php#messages">their account</a>, or with the link at the foot of every message, which works without signing in.</li>
-  <li><strong>Privacy:</strong> a message sent through the system goes as an email straight to the other person. No copy is kept and nobody else sees its text. Only the fact that a message was sent (from, to and the time) is logged, and superadmins can see that log.</li>
+  <li><strong>Privacy:</strong> a message sent through the system goes as an email straight to the other person. No copy is kept and nobody else sees its text. Only the fact that a message was sent (from, to and the time) is logged, and system admins can see that log.</li>
 </ul>
 
 <h2 id="orcid">9. ORCID</h2>
@@ -131,7 +134,7 @@ require 'includes/header.php';
 <h2 id="map">10. Map, towns and categories</h2>
 <p><strong>Town.</strong> People and organisations each have a town. When you save, it's looked up once on OpenStreetMap and its map position stored, so the <a href="map.php">map</a> doesn't look it up every time. If several places share the name, for example Dalkeith in Scotland and in Western Australia, you're asked which one.</p>
 <p><strong>Where a person appears.</strong> At their own town if they have one; otherwise at the town of their first organisation that has one; otherwise at the town of the lead organisation of their first project that has one; otherwise not on the map.</p>
-<p id="map-categories"><strong>Categories</strong> (for example Stroke survivor, Researcher, Clinician) colour the pins and filter the <a href="persons.php">people list</a> and the map. A person can have several; the first in the list sets the pin colour. <strong>Stroke survivor</strong> is only ever set by the person themselves: nobody else can tick it, and ticking it is their agreement to us holding it. Superadmins add, rename, recolour and reorder categories on the <a href="categories.php">Categories page</a>.</p>
+<p id="map-categories"><strong>Categories</strong> (for example Stroke survivor, Researcher, Clinician) colour the pins and filter the <a href="persons.php">people list</a> and the map. A person can have several; the first in the list sets the pin colour. <strong>Stroke survivor</strong> is only ever set by the person themselves: nobody else can tick it, and ticking it is their agreement to us holding it. System admins add, rename, recolour and reorder categories on the <a href="categories.php">Categories page</a>.</p>
 <p><strong>Organisations</strong> show as dark squares.</p>
 <p><strong>Filters</strong> on the map: tick any projects, organisations and categories. Ticks within one filter mean "any of these"; ticks across filters must all match. "Show everything" clears them.</p>
 
@@ -198,7 +201,7 @@ require 'includes/header.php';
 <table class="data-table">
   <thead><tr><th>Table</th><th>Holds</th></tr></thead>
   <tbody>
-    <tr><td><code>users</code></td><td>One per person who signs in, linked to their own entry; superadmin flag</td></tr>
+    <tr><td><code>users</code></td><td>One per person who signs in, linked to their own entry; system admin flag</td></tr>
     <tr><td><code>user_logins</code></td><td>Each way a user signs in (ORCID, Google, LinkedIn, email)</td></tr>
     <tr><td><code>user_invites</code></td><td>Claim links sent by the Claim button (stored scrambled), with the address each went to</td></tr>
     <tr><td><code>person_claims</code></td><td>Who claimed which entry, when and how</td></tr>
@@ -206,7 +209,7 @@ require 'includes/header.php';
     <tr><td><code>email_login_tokens</code></td><td>One-use email sign-in links (stored scrambled)</td></tr>
     <tr><td><code>user_org_admins</code>, <code>user_project_admins</code></td><td>Who is admin of which organisation or project. One table per kind, so deleting an organisation or project removes its admin rights with it.</td></tr>
     <tr><td><code>edit_log</code></td><td>The <a href="#change-log">change log</a></td></tr>
-    <tr><td><code>admin_todos</code></td><td>The <a href="#todo">to-do list</a>: each item says whether it's for an organisation's admins, a project's admins, or superadmins</td></tr>
+    <tr><td><code>admin_todos</code></td><td>The <a href="#todo">to-do list</a>: each item says whether it's for an organisation's admins, a project's admins, or system admins</td></tr>
     <tr><td><code>app_settings</code></td><td>The <a href="#release-switches">release switches</a></td></tr>
   </tbody>
 </table>
@@ -214,29 +217,32 @@ require 'includes/header.php';
 
 
 <h1 id="appendix-admin" style="margin-top:2rem">Appendix A. Administrator guide</h1>
-<p>For admins of organisations and projects, and for superadmins.</p>
+<p>For admins of organisations and projects, and for system admins.</p>
 <h2 id="admins">A1. Admins of organisations and projects</h2>
 <ul>
   <li>Each <a href="organisations.php">organisation</a> and <a href="projects.php">project</a> page has an <strong>Admins</strong> line.</li>
-  <li>Any admin can add or remove admins there. Only people who have signed in at least once can be added.</li>
-  <li>Whoever creates an organisation or project becomes its first admin.</li>
+  <li>Any admin, or a system admin, can add or remove admins there. Only people who have signed in at least once can be added directly.</li>
+  <li>Whoever adds an organisation or project is recorded as its creator and is not made admin. Records with no creator show "system".</li>
+  <li>The creator, or an admin, can <strong>propose</strong> anyone in the database as admin, with no email or claimed entry needed. Each proposal is one item on the to-do list. The proposed person accepts or declines it on their account page after claiming their own entry, and becomes admin by accepting. Proposing yourself counts as accepting. Until any admin is in place, the creator can edit and delete the record.</li>
+  <li>A system admin can also assign an admin directly. Both routes end with the record having an assigned admin.</li>
   <li>One person can be admin of any number of organisations and projects. <a href="account.php">Your account</a> lists them.</li>
 </ul>
 
-<h2 id="superadmins">A2. Superadmins</h2>
-<p>Superadmins can change everything and make other people superadmin, on the <a href="admins.php">Admins page</a>. There can be any number of them. The last one can't be removed, so the system can never be locked.</p>
-<?php if (feature_list()): ?><p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, Superadmins, Admins (admins of any organisation or project), Testers (admins, plus people a superadmin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p><?php endif; ?>
+<h2 id="superadmins">A2. System admins</h2>
+<p>System admins can change everything and make other people system admin, on the <a href="admins.php">Admins page</a>. There can be any number of them. The last one can't be removed, so the system can never be locked.</p>
+<?php if (feature_list()): ?><p id="release-switches"><strong>Release switches.</strong> New features start as experimental. On the Admins page, each is "enabled for" None, System admins, Admins (admins of any organisation or project), Testers (admins, plus people a system admin ticks as testers) or All, so it can be tried on the real system before everyone gets it. Once a feature is declared live, it becomes an ordinary part of the database and leaves the list.</p><?php endif; ?>
 
 <h2 id="todo">A3. The to-do list</h2>
 <p>Things that need an admin to look at them go on one list: claims with a changed email, "That's me, I didn't claim this", entries merged or marked "This isn't me", and people who added themselves to a project or organisation. When new items are waiting, a <strong>To-do</strong> count shows beside your name.</p>
 <p>Any item can be marked <strong>I'm looking into it</strong>: it stays on the list as In progress, showing who took it and when, and anyone who can see it can add to its note, take it over, or close it. Each item has links to message the people involved. Closed items move to <strong>Done recently</strong>, ten at a time, with their notes.</p>
-<p>Items about a project or organisation go to its admins. Everything else goes to superadmins, who see the whole list. Nobody is emailed about them.</p>
+<p>Admin proposals appear here too, one item per person and record. They are read only: the proposed person answers them, and they close as Accepted, Declined, or Withdrawn if the record is deleted.</p>
+<p>Items about a project or organisation go to its admins. Everything else goes to system admins, who see the whole list. Nobody is emailed about them.</p>
 
 <h2 id="merging">A4. Duplicate entries</h2>
-<p>Some people are in the database twice. If your email is on both, claim one and press <strong>Merge into my entry</strong> on the other. Otherwise a superadmin uses <a href="duplicates.php">Possible duplicates</a>, which lists each person who has more than one entry. One button clears everything that needs no decision: it merges the extra entries into the one kept, one at a time, so an entry that becomes redundant once another is merged is simply deleted. Anything that clashes is left for you, with a button to decide it. Either way, it works field by field. Where both entries say the same, one copy is kept. Where one has something and the other is blank, it is copied across, unless the blank entry belongs to someone who has signed in, who may have cleared it on purpose, in which case you are asked. Where they say different things, such as two job titles or one role marked current and the other past, you choose: the first, the second, or in most fields something you type. Notes are joined. Roles, categories, topic tags, sources and any sign-in move to the kept entry. If every field matches, the second entry is simply deleted. Entries with different ORCID iDs are different people and are never offered for merging. Organisations are merged the same way: the people linked to them, the projects they lead, the frameworks they own and the schemes they fund move to the entry kept. The change log keeps a copy of both as they were.</p>
+<p>Some people are in the database twice. If your email is on both, claim one and press <strong>Merge into my entry</strong> on the other. Otherwise a system admin uses <a href="duplicates.php">Possible duplicates</a>, which lists each person who has more than one entry. One button clears everything that needs no decision: it merges the extra entries into the one kept, one at a time, so an entry that becomes redundant once another is merged is simply deleted. Anything that clashes is left for you, with a button to decide it. Either way, it works field by field. Where both entries say the same, one copy is kept. Where one has something and the other is blank, it is copied across, unless the blank entry belongs to someone who has signed in, who may have cleared it on purpose, in which case you are asked. Where they say different things, such as two job titles or one role marked current and the other past, you choose: the first, the second, or in most fields something you type. Notes are joined. Roles, categories, topic tags, sources and any sign-in move to the kept entry. If every field matches, the second entry is simply deleted. Entries with different ORCID iDs are different people and are never offered for merging. Organisations are merged the same way: the people linked to them, the projects they lead, the frameworks they own and the schemes they fund move to the entry kept. The change log keeps a copy of both as they were.</p>
 
 <h2 id="change-log">A5. Change log</h2>
-<p>Every saved change is recorded: who made it, when, on which page, and the record as it was before and after. Granting and removing admin rights is recorded too. Superadmins can see recent changes on the <a href="admins.php">Admins page</a>. The before-and-after copies mean any change can be put back.</p>
+<p>Every saved change is recorded: who made it, when, on which page, and the record as it was before and after. Granting and removing admin rights is recorded too. System admins can see recent changes on the <a href="admins.php">Admins page</a>. The before-and-after copies mean any change can be put back.</p>
 
 <h2 id="rtbf-admin">A6. Right to be Forgotten requests</h2>
 <p>A request from a signed in owner of an entry, or from an address held on the entry, is carried out without any action by an administrator. A request that nominates some other address is checked by the app first:</p>
@@ -246,7 +252,7 @@ require 'includes/header.php';
   <li><strong>Neither passes:</strong> the request appears on the <a href="todo.php">to-do list</a> with "Forget this entry" and "Turn down". Before pressing "Forget this entry", email the nominated address and ask a question only the person could answer, such as their organisation and role. Forget the entry only if the answer matches.</li>
 </ol>
 <p>Nothing is removed for someone with no connection to the entry. At most they create a to-do item. Every data load also checks the scrambled list of forgotten people before adding anyone.</p>
-<h2 id="setup">A7. Setting up (for superadmins)</h2>
+<h2 id="setup">A7. Setting up (for system admins)</h2>
 <ul>
   <li><strong>Code</strong> is in the GitHub repo <code>51monharr15/SIG-Stakeholder-Database</code>, and live in <code>stroke/stakeholders</code> on the server. Database changes are in <code>db/migrations</code>.</li>
   <li><strong>Settings</strong> are in <code>auth_config.php</code> on the server, never in GitHub: the ORCID, Google and LinkedIn credentials, and the message limits (<code>messages</code>: <code>per_user_per_day</code> and <code>admin_group_per_day</code>). Each sign-in button appears once its credentials are filled in.</li>

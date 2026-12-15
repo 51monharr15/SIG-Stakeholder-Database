@@ -1,9 +1,9 @@
-<?php // stakeholders/check_links.php — checks every web address in the database and lists the broken ones (superadmins)
+<?php // stakeholders/check_links.php — checks every web address in the database and lists the broken ones (system admins)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can use this page.'); redirect('index.php'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can use this page.'); redirect('index.php'); }
 $me = current_user();
 
 $sources = [
@@ -56,14 +56,14 @@ foreach ($sources as $key => [$table, $pk, $nameCol, $urlCol, $detail, $form, $l
     }
 }
 
-/** Who can fix a record: its admins, or superadmins when it has none of its own. */
+/** Who can fix a record: its admins, or system admins when it has none of its own. */
 $adminsOf = function (string $kind, int $id) use ($pdo): string {
     if ($kind === 'Organisation') { $sql = 'SELECT COALESCE(p.full_name, u.display_name) FROM user_org_admins a JOIN users u ON u.user_id = a.user_id LEFT JOIN persons p ON p.person_id = u.person_id WHERE a.organisation_id = ?'; }
     elseif ($kind === 'Project')  { $sql = 'SELECT COALESCE(p.full_name, u.display_name) FROM user_project_admins a JOIN users u ON u.user_id = a.user_id LEFT JOIN persons p ON p.person_id = u.person_id WHERE a.project_id = ?'; }
-    else return 'Superadmins';
+    else return 'System admins';
     $st = $pdo->prepare($sql); $st->execute([$id]);
     $n = $st->fetchAll(PDO::FETCH_COLUMN);
-    return $n ? implode(', ', $n) : 'Superadmins (no admin of its own)';
+    return $n ? implode(', ', $n) : 'System admins (no admin of its own)';
 };
 
 // The page asks for a few links at a time, so it never waits long enough to time out

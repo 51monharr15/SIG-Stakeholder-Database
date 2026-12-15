@@ -86,10 +86,19 @@ require 'includes/header.php';
   </div>
 </div>
 
+<?php $waiting = admin_proposals_for_person($pdo, (int)($me['person_id'] ?? 0)); if ($waiting): ?>
+<div class="card" id="admin-proposals">
+  <div class="card-header">Waiting for your answer</div>
+  <div class="card-body">
+    <p>You have been proposed as admin of <?= count($waiting) ?> <?= count($waiting) === 1 ? 'record' : 'records' ?>. <a class="btn btn-sm btn-primary" href="admin_proposals.php">Answer</a></p>
+  </div>
+</div>
+<?php endif; ?>
+
 <div class="card">
   <div class="card-header">You're an admin of</div>
   <div class="card-body">
-    <?php if (is_superadmin($me)): ?><p><strong>Everything:</strong> you're a superadmin, so you can edit every record. <a href="admins.php">Manage superadmins</a></p><?php endif; ?>
+    <?php if (is_superadmin($me)): ?><p><strong>Everything:</strong> you're a system admin, so you can edit every record. <a href="admins.php">Manage system admins</a></p><?php endif; ?>
     <?php if (!$orgs && !$projs && !is_superadmin($me)): ?><p class="cell-empty">Nothing yet.</p><?php endif; ?>
     <?php foreach ($orgs as $o): ?><p>Organisation: <a href="organisation_detail.php?id=<?= (int)$o['organisation_id'] ?>"><?= h($o['name']) ?></a></p><?php endforeach; ?>
     <?php foreach ($projs as $p): ?><p>Project: <a href="project_detail.php?id=<?= (int)$p['project_id'] ?>"><?= h($p['name']) ?></a></p><?php endforeach; ?>

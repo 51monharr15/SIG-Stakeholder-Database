@@ -7,24 +7,11 @@ require 'includes/helpers.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-// Adding a person needs a sign-in, and a login at least 72 hours old (superadmins excepted). Adding yourself is "Create my entry".
+// Adding a person needs a sign-in, a login at least 72 hours old and no probation (system admins excepted). Adding yourself is "Create my entry".
+// Every Add goes through the same search-first step before the form opens.
 if (!$id) {
-    $me = current_user();
-    if (!$me) {
-        $_SESSION['login_next'] = '/stakeholders/person_form.php' . (isset($_GET['name']) ? '?name=' . rawurlencode((string)$_GET['name']) : '');
-        set_flash('info', 'Sign in to add someone. If you are not in the database yourself yet, sign in and choose Create my entry.');
-        redirect('login.php');
-    }
-    $oldEnough = is_superadmin($me);
-    if (!$oldEnough) {
-        $st = $pdo->prepare('SELECT TIMESTAMPDIFF(HOUR, created_at, NOW()) FROM users WHERE user_id = ?');
-        $st->execute([(int)$me['user_id']]);
-        $oldEnough = (int)$st->fetchColumn() >= 72;
-    }
-    if (!$oldEnough) {
-        set_flash('danger', 'You can add other people once your login is 72 hours old. You can add yourself now with Create my entry.');
-        redirect($me['person_id'] ? 'persons.php' : 'account.php');
-    }
+    require_may_add($pdo, 'person', '/stakeholders/person_form.php' . (isset($_GET['name']) ? '?name=' . rawurlencode((string)$_GET['name']) : ''));
+    if (add_check_needed()) { $addKind = 'person'; include __DIR__ . '/includes/add_check_page.php'; exit; }
 }
 
 $person = [
@@ -179,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         set_person_categories($pdo, $savedId, $categoryIds);
 
-        // "Not listed? Suggest a category": a to-do item for the superadmins
+        // "Not listed? Suggest a category": a to-do item for the system admins
         $suggest = trim((string)($_POST['suggest_category'] ?? ''));
         if ($suggest !== '' && current_user()) {
             $suggest = mb_substr($suggest, 0, 100);
@@ -233,6 +220,7 @@ require 'includes/header.php';
   <?php endif; ?>
 
   <form method="POST" class="detail-form" enctype="multipart/form-data">
+    <p class="field-hint"><span class="required">*</span> means required. Everything else is optional.</p>
     <div class="form-actions form-actions-top">
       <input type="submit" id="save-button" class="btn btn-primary btn-save" value="<?= $editing ? 'Save' : 'Add person' ?>">
       <a href="<?= $editing ? 'person_detail.php?id=' . (int)$id : 'persons.php' ?>" class="btn btn-ghost">Cancel</a>
@@ -271,7 +259,7 @@ require 'includes/header.php';
         <label for="sort_as" title="How this person is placed in alphabetical lists, for example Smith, Ann">Sort as <?= help_link('names') ?></label>
         <input type="text" id="sort_as" name="sort_as"
                value="<?= h($person['sort_as'] ?? '') ?>"
-               class="form-control" placeholder="<?= h(name_sort_key((string)$person['full_name']) ?: 'For example Wijck, Frederike van') ?>">
+               class="form-control" placeholder="<?= h(name_sort_key((string)$person['full_name']) ?: 'For example Smith, Ann') ?>">
         <div class="field-hint">Only used for alphabetical order. Leave blank to use the suggestion shown.</div>
       </div>
     </div>
@@ -299,8 +287,12 @@ require 'includes/header.php';
       </div>
       <div class="suggest-line"><label>Not listed? Suggest a category: <input type="text" name="suggest_category" class="form-control input-inline" maxlength="100" placeholder="For example Speech therapist"></label></div>
       <div class="field-hint">Tick all that apply. The first ticked, in this order, sets the pin colour on the map. <a href="help.php#map-categories" target="_blank">About categories</a>
-        <?php if ($selfEdit && array_filter(get_person_categories($pdo), function ($c) { return !empty($c['self_only']); })): ?>
+        <?php if (array_filter(get_person_categories($pdo), function ($c) { return !empty($c['self_only']); })): ?>
+          <?php if ($selfEdit): ?>
           <br>Stroke survivor can only be set by you. Ticking it means you agree to us holding that about you; untick it at any time.
+          <?php else: ?>
+          <br>Stroke survivor is not listed here. Only the person themselves can record it, on their own entry.
+          <?php endif; ?>
         <?php endif; ?></div>
     </div>
 
@@ -327,13 +319,13 @@ require 'includes/header.php';
 
     <div class="form-row form-row-email-phone">
       <div class="form-group">
-        <label for="email" title="Shown only to the person, admins of their organisations and projects, and superadmins">Email</label>
+        <label for="email" title="Shown only to the person, admins of their organisations and projects, and system admins">Email</label>
         <input type="email" id="email" name="email"
                value="<?= h($person['email'] ?? '') ?>"
                class="form-control input-email" placeholder="name@uni.edu">
       </div>
       <div class="form-group">
-        <label for="phone" title="Shown only to the person, admins of their organisations and projects, and superadmins">Phone</label>
+        <label for="phone" title="Shown only to the person, admins of their organisations and projects, and system admins">Phone</label>
         <input type="text" id="phone" name="phone"
                value="<?= h($person['phone'] ?? '') ?>"
                class="form-control input-phone" placeholder="+44 …">
@@ -341,7 +333,7 @@ require 'includes/header.php';
     </div>
 
     <div class="form-group">
-      <label for="address" title="Shown only to the person, admins of their organisations and projects, and superadmins">Address</label>
+      <label for="address" title="Shown only to the person, admins of their organisations and projects, and system admins">Address</label>
       <textarea id="address" name="address" rows="3"
                 class="form-control"><?= h($person['address'] ?? '') ?></textarea>
     </div>
@@ -366,6 +358,7 @@ require 'includes/header.php';
       <label for="notes" title="Anything useful that has no box of its own">Notes</label>
       <textarea id="notes" name="notes" rows="6"
                 class="form-control"><?= h($person['notes']) ?></textarea>
+      <div class="field-hint">Shown on the public People record. Say what they work on, their roles and where, or anything else useful that has no box of its own.</div>
     </div>
 
     <div class="form-actions">

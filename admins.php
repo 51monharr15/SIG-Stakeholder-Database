@@ -1,9 +1,9 @@
-<?php // stakeholders/admins.php — superadmins and everyone who has signed in (superadmins only)
+<?php // stakeholders/admins.php — system admins and everyone who has signed in (system admins only)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can see this page.'); redirect('index.php'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can see this page.'); redirect('index.php'); }
 
 $users = $pdo->query('SELECT u.user_id, u.is_superadmin, u.is_tester, u.last_login_at, u.person_id,
         COALESCE(p.full_name, u.display_name) AS label,
@@ -21,12 +21,12 @@ $breadcrumbs = [['label' => 'Admins']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Admins</h1>
-  <div class="subtitle"><a href="help.php#superadmins">About superadmins</a> · <a href="help.php#permissions">Who can change what</a><?php if (feature_list()): ?> · <a href="#switches">Release switches</a><?php endif; ?></div></div></div>
+  <div class="subtitle"><a href="help.php#superadmins">About system admins</a> · <a href="help.php#permissions">Who can change what</a><?php if (feature_list()): ?> · <a href="#switches">Release switches</a><?php endif; ?></div></div></div>
 <?php show_flash(); ?>
 
 <div class="table-wrap">
 <table class="data-table">
-  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><?php if (feature_list()): ?><th>Tester</th><?php endif; ?><th>Superadmin</th></tr></thead>
+  <thead><tr><th>Person</th><th>Signs in with</th><th>Admin of</th><th>Last signed in</th><?php if (feature_list()): ?><th>Tester</th><?php endif; ?><th>System admin</th></tr></thead>
   <tbody>
   <?php foreach ($users as $u): ?>
     <tr>
@@ -47,9 +47,9 @@ require 'includes/header.php';
           <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>">
           <input type="hidden" name="back" value="admins.php">
           <?php if ($u['is_superadmin']): ?>
-            Yes <button class="btn btn-sm btn-ghost" name="action" value="revoke_super" onclick="return confirm('Remove superadmin?')">Remove</button>
+            Yes <button class="btn btn-sm btn-ghost" name="action" value="revoke_super" onclick="return confirm('Remove system admin?')">Remove</button>
           <?php else: ?>
-            <button class="btn btn-sm btn-ghost" name="action" value="grant_super" onclick="return confirm('Make this person a superadmin?')">Make superadmin</button>
+            <button class="btn btn-sm btn-ghost" name="action" value="grant_super" onclick="return confirm('Make this person a system admin?')">Make system admin</button>
           <?php endif; ?>
         </form>
       </td>
@@ -175,7 +175,7 @@ $gR = $gMembers > 0 ? round(($gAdded + $gInvited) / $gMembers, 2) : null;
     <?php endforeach; ?>
     </tbody>
   </table></div>
-  <p class="field-hint">Each level includes the ones before it. None: nobody. Superadmins. Admins: admins of any organisation or project. Testers: admins, and people ticked as testers above. All: every user. Features listed here are experimental; once one is declared live, it leaves this list.</p>
+  <p class="field-hint">Each level includes the ones before it. None: nobody. System admins. Admins: admins of any organisation or project. Testers: admins, and people ticked as testers above. All: every user. Features listed here are experimental; once one is declared live, it leaves this list.</p>
 </div>
 <?php endif; ?>
 <?php require 'includes/footer.php'; ?>

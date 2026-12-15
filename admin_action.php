@@ -25,7 +25,7 @@ $deny = function (string $msg) use ($back) { set_flash('danger', $msg); redirect
 switch ($action) {
     case 'grant_org_admin':
     case 'revoke_org_admin':
-        if (!is_org_admin($pdo, $orgId)) $deny('Only this organisation\'s admins or a superadmin can change its admins.');
+        if (!is_org_admin($pdo, $orgId)) $deny('Only this organisation\'s admins or a system admin can change its admins.');
         if ($action === 'grant_org_admin') {
             $pdo->prepare('INSERT IGNORE INTO user_org_admins (user_id, organisation_id, granted_by) VALUES (?,?,?)')->execute([$uid, $orgId, $me['user_id']]);
         } else {
@@ -37,7 +37,7 @@ switch ($action) {
 
     case 'grant_project_admin':
     case 'revoke_project_admin':
-        if (!is_project_admin($pdo, $projId)) $deny('Only this project\'s admins or a superadmin can change its admins.');
+        if (!is_project_admin($pdo, $projId)) $deny('Only this project\'s admins or a system admin can change its admins.');
         if ($action === 'grant_project_admin') {
             $pdo->prepare('INSERT IGNORE INTO user_project_admins (user_id, project_id, granted_by) VALUES (?,?,?)')->execute([$uid, $projId, $me['user_id']]);
         } else {
@@ -47,16 +47,33 @@ switch ($action) {
         set_flash('success', $action === 'grant_project_admin' ? 'Admin added.' : 'Admin removed.');
         break;
 
+    case 'propose_org_admin':
+    case 'propose_project_admin':
+        $kind = $action === 'propose_org_admin' ? 'organisation' : 'project';
+        $sid  = $kind === 'organisation' ? $orgId : $projId;
+        if (!($kind === 'organisation' ? can_edit_org($pdo, $sid) : can_edit_project($pdo, $sid))) $deny('Only this ' . $kind . '\'s admins, a system admin, or its creator until it has an admin, can propose an admin.');
+        if (!empty($_POST['self'])) {
+            if (!$me['person_id']) $deny('You need an entry of your own first.');
+            $proposed = (int)$me['person_id'];
+        } else {
+            [$proposed, $why] = person_by_exact_name($pdo, (string)($_POST['person_name'] ?? ''));
+            if (!$proposed) $deny($why);
+        }
+        [$ok, $msg] = admin_propose($pdo, $kind, $sid, $proposed);
+        $log('propose_admin', $kind, $sid, ['person_id' => $proposed]);
+        set_flash($ok ? 'success' : 'warning', $msg);
+        break;
+
     case 'grant_super':
     case 'revoke_super':
-        if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
+        if (!is_superadmin($me)) $deny('Only a system admin can do that.');
         if ($action === 'revoke_super') {
             $n = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_superadmin = 1')->fetchColumn();
-            if ($n <= 1) $deny('That\'s the last superadmin. Make someone else superadmin first.');
+            if ($n <= 1) $deny('That\'s the last system admin. Make someone else system admin first.');
         }
         $pdo->prepare('UPDATE users SET is_superadmin = ? WHERE user_id = ?')->execute([$action === 'grant_super' ? 1 : 0, $uid]);
         $log($action, 'user', $uid, []);
-        set_flash('success', $action === 'grant_super' ? 'Superadmin added.' : 'Superadmin removed.');
+        set_flash('success', $action === 'grant_super' ? 'System admin added.' : 'System admin removed.');
         break;
 
     case 'set_accept_messages':
@@ -68,7 +85,7 @@ switch ($action) {
         break;
 
     case 'notify_listed':
-        if (!is_superadmin($me)) $deny('Only superadmins can do that.');
+        if (!is_superadmin($me)) $deny('Only system admins can do that.');
         $ids = array_map('intval', (array)($_POST['tell'] ?? []));
         if (!$ids) $deny('Tick the people to send to first.');
         $n = tell_people_listed($pdo, $ids);
@@ -107,7 +124,7 @@ switch ($action) {
         redirect('person_form.php?id=' . $newPid);
 
     case 'set_tester':
-        if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
+        if (!is_superadmin($me)) $deny('Only a system admin can do that.');
         $on = !empty($_POST['is_tester']) ? 1 : 0;
         $pdo->prepare('UPDATE users SET is_tester = ? WHERE user_id = ?')->execute([$on, $uid]);
         $log('set_tester', 'user', $uid, ['is_tester' => $on]);
@@ -115,7 +132,7 @@ switch ($action) {
         break;
 
     case 'set_switch':
-        if (!is_superadmin($me)) $deny('Only a superadmin can do that.');
+        if (!is_superadmin($me)) $deny('Only a system admin can do that.');
         $f = (string)($_POST['feature'] ?? '');
         if (!isset(feature_list()[$f])) $deny('Unknown feature.');
         $v = (string)($_POST['value'] ?? '');

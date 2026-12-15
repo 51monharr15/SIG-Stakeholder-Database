@@ -1,9 +1,9 @@
-<?php // stakeholders/group_names.php — which name the database uses when it writes to people (superadmins only)
+<?php // stakeholders/group_names.php — which name the database uses when it writes to people (system admins only)
 require 'config.php';
 require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
-if (!is_superadmin()) { set_flash('danger', 'Only superadmins can see this page.'); redirect('index.php'); }
+if (!is_superadmin()) { set_flash('danger', 'Only system admins can see this page.'); redirect('index.php'); }
 $me = current_user();
 
 function save_setting(PDO $pdo, string $name, string $value, int $uid): void {
