@@ -69,3 +69,21 @@ function forget_person(PDO $pdo, int $pid, ?string $requestEmail): void {
 function entries_for_email(PDO $pdo, string $email): array {
     return persons_with_email($pdo, $email, true);
 }
+
+/**
+ * True when the email address is on the website domain of an organisation the person is linked to
+ * (for example a university address for a university post). Free mail addresses never match.
+ * Returns the organisation name, or '' when there is no match.
+ */
+function email_matches_linked_organisation(PDO $pdo, int $personId, string $email): string {
+    $dom = strtolower(substr(strrchr($email, '@') ?: '', 1));
+    if ($dom === '' || in_array($dom, ['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'hotmail.co.uk', 'live.com', 'yahoo.com', 'yahoo.co.uk', 'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com', 'btinternet.com', 'sky.com', 'msn.com'], true)) return '';
+    $st = $pdo->prepare('SELECT DISTINCT o.name, o.website FROM person_organisation_roles r JOIN organisations o ON o.organisation_id = r.organisation_id WHERE r.person_id = ? AND o.website IS NOT NULL AND o.website <> ""');
+    $st->execute([$personId]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $o) {
+        $host = strtolower((string)parse_url(strpos($o['website'], '//') === false ? '//' . $o['website'] : $o['website'], PHP_URL_HOST));
+        $host = preg_replace('/^www\./', '', $host);
+        if ($host !== '' && ($dom === $host || substr($dom, -strlen($host) - 1) === '.' . $host)) return (string)$o['name'];
+    }
+    return '';
+}

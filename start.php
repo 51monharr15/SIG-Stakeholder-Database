@@ -9,7 +9,7 @@ $breadcrumbs = [['label' => 'Getting started']];
 require 'includes/header.php';
 ?>
 <div class="page-header"><div><h1>Getting started</h1>
-  <div class="subtitle">Five minutes. The full details are in <a href="help.php">How this works</a>.</div></div></div>
+  <div class="subtitle">Five minutes. The full details are in <a href="help.php">User Guide</a>.</div></div></div>
 
 <div class="help">
 <p>The Stroke Stakeholder Ecosystem Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them.</p>
@@ -31,7 +31,7 @@ require 'includes/header.php';
 <p>Most entries have a <strong>Send a message</strong> button. You never see their address, and they see yours only if they reply.</p>
 
 <hr>
-<p>Questions or something wrong? <a href="help.php">How this works</a> has the details, or contact the person who invited you.</p>
+<p>Questions or something wrong? <a href="help.php">User Guide</a> has the details, or contact the person who invited you.</p>
 <?php if ($me): ?><p class="field-hint">You're signed in as <?= h(user_label($me)) ?>.</p><?php endif; ?>
 </div>
 <?php require 'includes/footer.php'; ?>

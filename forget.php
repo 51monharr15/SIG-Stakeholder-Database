@@ -46,10 +46,14 @@ if ($token !== '') {
             $names = [];
             foreach ($entries as $e) { $names[] = ($tr = person_row($pdo, $e)) ? $tr['full_name'] : 'the person'; forget_person($pdo, $e, $email); }
             $msg = 'Done. The entries for ' . implode(' and ', $names) . ' now read "' . FORGOTTEN_NAME . '", and the personal details and sign-ins have been deleted.';
+        } elseif ($target && ($orgName = email_matches_linked_organisation($pdo, $target, $email)) !== '') {
+            $nm = ($tr = person_row($pdo, $target)) ? $tr['full_name'] : 'the person';
+            forget_person($pdo, $target, $email);
+            $msg = 'Done. The address ' . $email . ' belongs to the website of ' . $orgName . ', which the entry for ' . $nm . ' is linked to. The entry for ' . $nm . ' now reads "' . FORGOTTEN_NAME . '", and the personal details and sign-in for ' . $nm . ' have been deleted.';
         } elseif ($target) {
-            todo_add($pdo, 'forget_check', 'Someone confirmed the address ' . $email . ' and asked for an entry to be forgotten, but that address isn\'t on the entry. Check before forgetting it.',
+            todo_add($pdo, 'forget_check', 'Someone confirmed the address ' . $email . ' and asked for an entry to be forgotten, but that address is not on the entry and is not on the website of any organisation the entry is linked to. Check before forgetting it, for example by emailing that address and asking for the person\'s organisation and role.',
                      null, null, $target, ['email' => $email]);
-            $msg = 'Thank you. That address isn\'t on the entry, so an administrator will check and be in touch at ' . $email . '.';
+            $msg = 'Thank you. The address ' . $email . ' is not held on that entry, so an administrator will check and be in touch at ' . $email . '.';
         } else {
             todo_add($pdo, 'forget_none', 'Someone confirmed the address ' . $email . ' and asked to be removed, but no entry has that address.', null, null, null, ['email' => $email]);
             $msg = 'Thank you. We couldn\'t find an entry with that address, so an administrator will check and be in touch at ' . $email . '.';
