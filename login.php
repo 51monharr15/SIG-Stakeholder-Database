@@ -52,11 +52,13 @@ require 'includes/header.php';
   <div class="card-body">
     <div class="tight-text"><style>.tight-text p{margin:0 0 .3rem}</style><?= page_text_html('sign-in') ?></div>
     <div class="keep-line" style="margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline">
-      <span>Stay signed in</span>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="shared" checked> till I leave the site or up to 5 minutes idle time (strongly suggested on shared computers)</label>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="10080"> up to 1 week idle</label>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="43200"> up to 1 month idle</label>
-      <label class="checkbox-line"><input type="radio" name="keep_choice" value="525600"> up to 1 year idle</label>
+      <label class="checkbox-line"><input type="checkbox" id="remember-me"> Remember me</label>
+      <span id="keep-choices" style="display:contents">
+        <label class="checkbox-line"><input type="radio" name="keep_choice" value="shared" checked> till I leave the site or up to 5 minutes idle time (strongly suggested on shared computers)</label>
+        <label class="checkbox-line"><input type="radio" name="keep_choice" value="10080"> up to 1 week idle</label>
+        <label class="checkbox-line"><input type="radio" name="keep_choice" value="43200"> up to 1 month idle</label>
+        <label class="checkbox-line"><input type="radio" name="keep_choice" value="525600"> up to 1 year idle</label>
+      </span>
     </div>
     <?php if ($providers): ?>
       <form method="GET" action="auth_start.php" class="login-providers">
@@ -87,11 +89,14 @@ require 'includes/header.php';
 (function () {
   if (!navigator.cookieEnabled) document.getElementById('cookie-warning').hidden = false;
   var radios = document.querySelectorAll('input[name=keep_choice]');
+  var remember = document.getElementById('remember-me'), choices = document.getElementById('keep-choices');
   function sync() {
     var v = 'shared';
-    radios.forEach(function (r) { if (r.checked) v = r.value; });
+    if (remember.checked) radios.forEach(function (r) { if (r.checked) v = r.value; });
+    choices.hidden = !remember.checked;
     document.querySelectorAll('.keep-field').forEach(function (f) { f.value = v; });
   }
+  remember.addEventListener('change', sync);
   radios.forEach(function (r) { r.addEventListener('change', sync); });
   sync();
 })();
