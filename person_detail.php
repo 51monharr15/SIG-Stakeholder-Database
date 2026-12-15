@@ -492,5 +492,5 @@ require 'includes/header.php';
   <?php endif; ?>
 </div>
 
-<p class="field-hint"><a href="forget.php?person_id=<?= (int)$p['person_id'] ?>">Remove <?= h(trim(($p['title_before'] ? $p['title_before'] . ' ' : '') . $p['full_name'])) ?> from this register</a> <?= help_link('removal') ?></p>
+<p class="field-hint"><a href="forget.php?person_id=<?= (int)$p['person_id'] ?>">Right to be Forgotten for <?= h(trim(($p['title_before'] ? $p['title_before'] . ' ' : '') . $p['full_name'])) ?></a> <?= help_link('removal') ?></p>
 <?php require 'includes/footer.php'; ?>

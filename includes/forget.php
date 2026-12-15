@@ -1,6 +1,6 @@
 <?php // stakeholders/includes/forget.php — the right to be forgotten
 
-const FORGOTTEN_NAME = 'Person forgotten by request';
+const FORGOTTEN_NAME = 'Role holder has exercised their right to be forgotten';
 
 function dnl_hash(string $value): string {
     return hash('sha256', strtolower(trim($value)));
@@ -52,7 +52,7 @@ function forget_person(PDO $pdo, int $pid, ?string $requestEmail): void {
 
         // Earlier copies
         $pdo->prepare("UPDATE edit_log SET before_json = NULL, after_json = NULL WHERE entity_type = 'person' AND entity_id = ?")->execute([$pid]);
-        $pdo->prepare("UPDATE admin_todos SET summary = 'About a person forgotten by request', data_json = NULL, note = NULL WHERE person_id = ?")->execute([$pid]);
+        $pdo->prepare("UPDATE admin_todos SET summary = 'About a role holder who exercised the right to be forgotten', data_json = NULL, note = NULL WHERE person_id = ?")->execute([$pid]);
         if ($requestEmail) $pdo->prepare('DELETE FROM email_login_tokens WHERE email = ?')->execute([strtolower(trim($requestEmail))]);
         $pdo->prepare('UPDATE forget_requests SET email = "" WHERE person_id = ? OR email = ?')->execute([$pid, strtolower(trim((string)$requestEmail))]);
 

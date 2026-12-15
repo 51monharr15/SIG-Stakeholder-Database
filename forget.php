@@ -70,7 +70,7 @@ if ($token !== '') {
     }
 }
 
-$pageTitle   = $who !== '' ? 'Remove ' . $who . ' from this register' : 'Remove a person from this register';
+$pageTitle   = 'Right to be Forgotten';
 $breadcrumbs = [['label' => $pageTitle]];
 require 'includes/header.php';
 ?>
@@ -82,21 +82,21 @@ require 'includes/header.php';
 <?php elseif ($token !== '' && !$error): ?>
   <p>Press the button to confirm. After you press it, the entry for the person this link was sent for will read "<?= h(FORGOTTEN_NAME) ?>": your name, contact details, ORCID iD, town, photo and notes are removed, and any sign-in is deleted. The posts you held stay listed against their organisations and projects, without your name. We keep a scrambled form of your email address so you aren't added again.</p>
   <form method="POST"><?= csrf_field() ?><input type="hidden" name="t" value="<?= h($token) ?>">
-    <button class="btn btn-primary">Confirm: remove this person from the register</button></form>
+    <button class="btn btn-primary">Confirm: the person this link was sent for exercises the right to be forgotten</button></form>
 <?php else: ?>
   <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
   <?php if ($me && $pid && (int)$me['person_id'] === $pid): ?>
-    <p>This is the entry for <?= h($who) ?>, and you are signed in as <?= h($who) ?>. Removing the entry replaces the name <?= h($who) ?> with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
-    <form method="POST" onsubmit="return confirm('Remove <?= h(addslashes($who)) ?> from the register? This can\'t be undone.')"><?= csrf_field() ?>
+    <p>I am identified by the entry for <?= h($who) ?>, and I am signed in as <?= h($who) ?>. Pressing the button below replaces the name <?= h($who) ?> with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
+    <form method="POST" onsubmit="return confirm('Replace the name <?= h(addslashes($who)) ?> and delete the personal details and sign-in for <?= h(addslashes($who)) ?>? This can\'t be undone.')"><?= csrf_field() ?>
       <input type="hidden" name="person_id" value="<?= $pid ?>"><input type="hidden" name="do" value="self">
-      <button class="btn btn-danger btn-danger-solid">Remove <?= h($who) ?> from the register now</button></form>
+      <button class="btn btn-danger btn-danger-solid">I exercise my right to be forgotten</button></form>
   <?php else: ?>
-    <p><?= $who !== '' ? 'To remove ' . h($who) . ' from this register, give the email address held for ' . h($who) . '.' : 'To remove a person from this register, give that person\'s email address.' ?> We will email that address a link. The register stays unchanged until the link is opened and its confirm button is pressed.</p>
+    <p><?= $who !== '' ? 'To exercise the right to be forgotten for ' . h($who) . ', nominate an email address.' : 'To exercise the right to be forgotten, nominate an email address.' ?> We will email the nominated address instructions and a link. The register stays unchanged until the link is opened and its confirm button is pressed.</p>
     <form method="POST"><?= csrf_field() ?>
       <?php if ($pid): ?><input type="hidden" name="person_id" value="<?= $pid ?>"><?php endif; ?>
-      <div class="form-group"><label for="email">Email address<?= $who !== '' ? ' of ' . h($who) : '' ?></label>
+      <div class="form-group"><label for="email">Nominated email address<?= $who !== '' ? ' for ' . h($who) : '' ?></label>
         <input type="email" id="email" name="email" class="form-control" required placeholder="name@uni.edu"></div>
-      <button class="btn btn-primary">Email a confirmation link to this address</button>
+      <button class="btn btn-primary">Email instructions to the nominated address</button>
     </form>
   <?php endif; ?>
 <?php endif; ?>
