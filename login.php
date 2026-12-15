@@ -50,7 +50,7 @@ require 'includes/header.php';
 <div class="alert alert-warning" id="cookie-warning" hidden>Your browser is refusing to let us remember that you're signed in, so signing in won't work. Change your browser's privacy setting to let stroke.logicalmodel.net remember you, then reload this page. <a href="help.php#cookies">Why we need this</a>.</div>
 <div class="card login-box">
   <div class="card-body">
-    <div class="tight-text"><style>.tight-text p{margin:0 0 .3rem}</style><?= page_text_html('sign-in') ?></div>
+    <div class="tight-text"><style>.tight-text p{margin:0 0 .3rem}</style><?= page_text_html('sign-in') ?><?= page_text_html('site-password') ?></div>
     <div class="keep-line" style="margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline">
       <label class="checkbox-line"><input type="checkbox" id="remember-me"> Remember me</label>
       <style>#keep-choices[hidden]{display:none !important}</style><span id="keep-choices" style="display:contents">

@@ -58,7 +58,8 @@ require 'includes/header.php';
 <p id="names"><strong>Names.</strong> Each person's full name is kept exactly as they write it, with a preferred name if they have one, for example Fred. Lists are in alphabetical order by "sort as", which is filled in automatically and can be corrected on the entry: "Frederike van Wijck" sorts as "Wijck, Frederike van", and "Zhang Wei", family name first, stays "Zhang Wei".</p>
 
 <h2 id="access">2. Reading and the site password</h2>
-<p>The whole site sits behind one shared password, asked for by your browser. Anyone with that password can <strong>read everything</strong>. Nothing more is needed to look around.</p>
+<p>The whole site sits behind one shared password, asked for on a page of ours before anything else. Anyone with that password can <strong>read everything</strong>. Nothing more is needed to look around.</p>
+<?= page_text_html('site-password') ?>
 <p>The password is there for privacy: the database names stroke survivors and carers, who are private people. Search engines are told not to list any of it.</p>
 <?php if (feature_setting('password_skip') !== 'off'): ?><p>People who have claimed their own entry can skip the password: they just sign in.<?= feature_setting('password_skip') === 'everyone' ? '' : ' (Being tried out by superadmins first.)' ?></p><?php endif; ?>
 
