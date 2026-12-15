@@ -75,10 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ru = $st->fetch(PDO::FETCH_ASSOC)) $to = sender_email($pdo, $ru);
         }
         if ($to) {
-            $text = "Hello,\n\nThank you for suggesting the category \"" . $cat . "\" in the stroke stakeholder register.\n\n"
-                  . ($do === 'add_category' ? "We've added it, and ticked it on the entry you were editing.\n" : "We've decided not to add it for now.\n")
-                  . "\nIf you'd like to discuss it, reply to this email.\n";
-            $sent = send_email($to, 'Your category suggestion', $text, sender_email($pdo, $me), user_label($me));
+            $sent = send_templated($to, 'category-reply', [
+                'category' => $cat,
+                'outcome'  => $do === 'add_category' ? "We've added it, and ticked it on the entry you were editing." : "We've decided not to add it for now.",
+            ], sender_email($pdo, $me), user_label($me));
             $outcome .= $sent ? '; thanked by email' : '; the thank-you email failed to send';
         }
     } elseif ($t['kind'] === 'forget_check' && $do === 'forget') {
@@ -108,11 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Tell the person who asked, at the address they gave; replies go to the admin who turned it down
         $p    = person_row($pdo, $pid);
         $name = $p ? $p['full_name'] : 'an entry';
-        $text = "Hello,\n\n"
-              . "Someone using this email address asked to claim the entry for " . $name . " in the " . group_full() . " stakeholder database, saying the email address on it had changed.\n\n"
-              . "We haven't been able to accept that request, so no claim link has been sent.\n\n"
-              . "If you think this is a mistake, reply to this email.\n";
-        $sent = send_email((string)$data['email'], 'Your request to claim an entry in the ' . group_full() . ' stakeholder database', $text, sender_email($pdo, $me), user_label($me));
+        $sent = send_templated((string)$data['email'], 'claim-declined', ['name' => $name, 'group_full' => group_full()], sender_email($pdo, $me), user_label($me));
         $outcome = 'Turned down; ' . ($sent ? 'the person was told at ' . $data['email'] : 'the email telling them failed to send');
     } elseif ($do === 'reject') {
         $outcome = 'Turned down';

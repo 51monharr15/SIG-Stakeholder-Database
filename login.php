@@ -28,9 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([hash('sha256', $token), $email, $ip]);
             $keep = (string)($_POST['keep'] ?? '30');
             $link = auth_url('auth_email.php?t=' . $token . '&k=' . rawurlencode($keep === 'shared' ? 'shared' : (string)keep_minutes($keep)));
-            $text = "Use this link to sign in to the Stroke Ecosystem stakeholder database:\n\n{{Sign in|$link}}\n\n"
-                  . "It works once and expires in 30 minutes. If you didn't ask for it, ignore this email.\n";
-            if (send_email($email, 'Your sign-in link', $text)) {
+            if (send_templated($email, 'sign-in-link', ['link' => $link])) {
                 $sent = true;
             } else {
                 $error = 'The email couldn\'t be sent. Try again in a minute, or use another way to sign in.';

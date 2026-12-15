@@ -394,14 +394,13 @@ function send_claim_link(PDO $pdo, array $p, string $to, bool $typed): bool {
     $srcSt = $pdo->prepare("SELECT s.citation, es.notes FROM entity_sources es JOIN sources s ON s.source_id = es.source_id WHERE es.entity_type = 'person' AND es.entity_id = ? ORDER BY es.entity_source_id");
     $srcSt->execute([(int)$p['person_id']]);
     $srcText = implode('; ', array_map(fn($r) => $r['citation'] . ($r['notes'] ? ' (' . $r['notes'] . ')' : ''), $srcSt->fetchAll(PDO::FETCH_ASSOC)));
-    $text = "Hello " . $p['full_name'] . ",\n\n"
-          . "The Stroke Ecosystem Stakeholder Database, a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA), lists you. It is a who's who of people connected with stroke research and peer support.\n\n"
-          . ($srcText !== '' ? "Where your details came from: $srcText.\n\n" : '')
-          . "You can claim your entry, correct it or turn off messages at any time. To claim it, sign in any way you like (an email link, ORCID or LinkedIn):\n\n{{Claim your entry|$link}}\n\n"
-          . "The link works once and lasts 30 days.\n\n{{A five-minute guide to the database|" . auth_url('start.php') . "}}\n\n"
-          . "If you would rather not be listed, you can ask to be removed:\n\n{{Ask to be removed|" . auth_url('forget.php?person_id=' . (int)$p['person_id']) . "}}\n\n"
-          . "If you are not interested, ignore this email. Nothing changes.\n";
-    $ok = send_email($to, 'Your entry in the Stroke Ecosystem Stakeholder Database', $text);
+    $ok = send_templated($to, 'claim-listed', [
+        'name'        => $p['full_name'],
+        'sources'     => $srcText !== '' ? "Where your details came from: $srcText." : '',
+        'claim_link'  => $link,
+        'guide_link'  => auth_url('start.php'),
+        'remove_link' => auth_url('forget.php?person_id=' . (int)$p['person_id']),
+    ]);
     if ($ok && !$typed) $pdo->prepare('UPDATE persons SET informed_at = NOW() WHERE person_id = ? AND informed_at IS NULL')->execute([(int)$p['person_id']]);
     return $ok;
 }

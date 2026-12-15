@@ -668,6 +668,33 @@ function after_login_redirect(): void {
 /* ---------- Email ---------- */
 
 /**
+ * Loads email_templates/<name>.md, fills in the {placeholders} and returns [subject, body] ready for send_email().
+ * [words](address) in the file become links. Values go in after the links are found, so a value (such as a user's
+ * message) can never add a link of its own.
+ */
+function email_from_template(string $name, array $vars): ?array {
+    $file = __DIR__ . '/../email_templates/' . preg_replace('/[^a-z-]/', '', $name) . '.md';
+    $raw = is_readable($file) ? file_get_contents($file) : false;
+    if ($raw === false) { error_log('email template missing: ' . $name); return null; }
+    $raw = trim(preg_replace('/<!--.*?-->/s', '', str_replace("\r\n", "\n", $raw)));
+    $subject = '';
+    if (preg_match('/^Subject:[ \t]*(.*)\n?/', $raw, $m)) { $subject = trim($m[1]); $raw = substr($raw, strlen($m[0])); }
+    $body = preg_replace('/\[([^\]]+)\]\(([^)\s]+)\)/', '{{$1|$2}}', trim($raw));
+    $fill = function (string $t) use ($vars): string {
+        return preg_replace_callback('/\{([a-z_]+)\}/', function ($m) use ($vars) {
+            return array_key_exists($m[1], $vars) ? str_replace(['{{', '}}'], ['{ {', '} }'], (string)$vars[$m[1]]) : $m[0];
+        }, $t);
+    };
+    return [trim(preg_replace('/[\r\n]+/', ' ', $fill($subject))), $fill($body)];
+}
+
+/** Sends a templated email. False if the template is missing or the send fails. */
+function send_templated(string $to, string $template, array $vars, ?string $replyTo = null, ?string $replyName = null): bool {
+    $t = email_from_template($template, $vars);
+    return $t ? send_email($to, $t[0], $t[1], $replyTo, $replyName) : false;
+}
+
+/**
  * Turns the plain text of an email into a tidy plain version and a formatted HTML version.
  * A link is written {{words to show|https://address}}: the HTML shows a proper link on the words, the plain version
  * shows the words then the address. A blank line starts a new paragraph; a line of three dashes is a divider.
@@ -698,7 +725,8 @@ function email_render(string $text): array {
         $out .= '<p style="margin:0 0 14px 0">' . nl2br($b, false) . '</p>';
     }
     $htmlDoc = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:36em">' . $out . '</div>';
-    return [str_replace("\n", "\r\n", trim($plain) . "\n"), $htmlDoc];
+    $plain = preg_replace('/\n{3,}/', "\n\n", trim($plain)) . "\n";
+    return [str_replace("\n", "\r\n", $plain), $htmlDoc];
 }
 
 function send_email(string $to, string $subject, string $text, ?string $replyTo = null, ?string $replyName = null): bool {
@@ -734,12 +762,16 @@ function all_users(PDO $pdo): array {
                         FROM users u LEFT JOIN persons p ON p.person_id = u.person_id ORDER BY label')->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/** Masked email for recognition only: first character, dots, domain. */
+/** Masked email for recognition only: simon@logicalmodel.net shows as s•••••@lo••••••.n•• (fixed dot counts, so the length isn't given away). */
 function mask_email(string $email): string {
     $email = trim($email);
     $at = strpos($email, '@');
     if ($at === false || $at < 1) return '•••';
-    return mb_substr($email, 0, 1) . str_repeat('•', max(3, min(6, $at - 1))) . substr($email, $at);
+    $domain = substr($email, $at + 1);
+    $dot = strrpos($domain, '.');
+    $name = $dot === false ? $domain : substr($domain, 0, $dot);
+    $ext  = $dot === false ? '' : substr($domain, $dot + 1);
+    return mb_substr($email, 0, 1) . '•••••@' . mb_substr($name, 0, 2) . '••••••' . ($ext !== '' ? '.' . mb_substr($ext, 0, 1) . '••' : '');
 }
 
 function help_link(string $anchor): string {

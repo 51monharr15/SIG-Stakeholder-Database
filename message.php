@@ -65,11 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$error && $groupType) {
         $sent = 0;
         foreach ($recipients as $r) {
-            $text = "$senderName, an admin of $groupName in the " . group_full() . " stakeholder database, has sent this message to everyone linked to $groupName.\n"
-                  . "Reply to this email to answer $senderName directly.\n\n---\n\n$body\n\n---\n"
-                  . "You're receiving this because the " . group_full() . " stakeholder database lists you with $groupName. "
-                  . "{{Stop messages from database users|" . unsubscribe_link($pdo, (int)$r['person_id']) . "}}\n";
-            if (send_email($r['email'], $subject, $text, $replyTo, $senderName)) $sent++;
+            if (send_templated($r['email'], 'message-group', ['subject' => $subject, 'sender' => $senderName, 'group_name' => $groupName, 'group_full' => group_full(), 'body' => $body, 'unsubscribe_link' => unsubscribe_link($pdo, (int)$r['person_id'])], $replyTo, $senderName)) $sent++;
         }
         $pdo->prepare('INSERT INTO message_log (sender_user_id, group_type, group_id, via, recipients) VALUES (?,?,?,?,?)')
             ->execute([$me['user_id'], $groupType, $groupId, $groupType, $sent]);
@@ -80,11 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $key = (string)($_POST['via'] ?? '');
         if (!isset($addresses[$key])) $key = array_key_first($addresses);
         [$via, $viaId, $label, $to] = $addresses[$key];
-        $text = "$senderName, a user of the " . group_full() . " stakeholder database, has sent you a message.\n"
-              . "Reply to this email to answer $senderName directly. They don't see your email address unless you reply.\n\n---\n\n$body\n\n---\n"
-              . "You're receiving this because the " . group_full() . " stakeholder database has an entry for you. "
-              . "{{Stop messages from database users|" . unsubscribe_link($pdo, $personId) . "}}\n";
-        $ok = send_email($to, $subject, $text, $replyTo, $senderName);
+        $ok = send_templated($to, 'message-person', ['subject' => $subject, 'sender' => $senderName, 'group_full' => group_full(), 'body' => $body, 'unsubscribe_link' => unsubscribe_link($pdo, $personId)], $replyTo, $senderName);
         if ($ok) {
             $pdo->prepare('INSERT INTO message_log (sender_user_id, recipient_person_id, via, via_id) VALUES (?,?,?,?)')
                 ->execute([$me['user_id'], $personId, $via, $viaId ?: null]);
