@@ -456,3 +456,5 @@ table.data-table a.btn-ghost { color: var(--text); }
 /* Build 1.0.21 */
 .nowrap { white-space: nowrap; }
 tr.group-head td { background: var(--surface-2, #f4f6f8); padding-top: .6rem; }
+
+#addtyped[hidden] { display: none; }
