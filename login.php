@@ -53,7 +53,7 @@ require 'includes/header.php';
     <div class="tight-text"><style>.tight-text p{margin:0 0 .3rem}</style><?= page_text_html('sign-in') ?></div>
     <div class="keep-line" style="margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline">
       <label class="checkbox-line"><input type="checkbox" id="remember-me"> Remember me</label>
-      <span id="keep-choices" style="display:contents">
+      <style>#keep-choices[hidden]{display:none !important}</style><span id="keep-choices" style="display:contents">
         <label class="checkbox-line"><input type="radio" name="keep_choice" value="shared" checked> till I leave the site or up to 5 minutes idle time (strongly suggested on shared computers)</label>
         <label class="checkbox-line"><input type="radio" name="keep_choice" value="10080"> up to 1 week idle</label>
         <label class="checkbox-line"><input type="radio" name="keep_choice" value="43200"> up to 1 month idle</label>
