@@ -18,7 +18,7 @@ require 'includes/header.php';
 <p>Use the menu at the top: <a href="persons.php">People</a>, <a href="organisations.php">Organisations</a>, <a href="projects.php">Projects</a>, the <a href="map.php">Map</a>.</p>
 
 <h2>2. Find yourself</h2>
-<p>Go to <a href="persons.php">People</a> and search for your name. You may already be there. If you're not, you can add yourself. If people you know are missing, you can add them too.</p>
+<p>Go to <a href="persons.php">People</a> and search for your name. You may already be there. If you're not, sign in (step 3) and press Create my entry. Once your login is 72 hours old you can add people you know who are missing.</p>
 
 <h2>3. Sign in and claim your entry</h2>
 <p>Press <a href="login.php">Sign in</a> at the top right. Sign in with <strong>ORCID</strong>, <strong>LinkedIn</strong> or <strong>Google</strong>, or ask for <strong>an emailed sign-in link</strong>. No new password to remember.</p>

@@ -7,6 +7,26 @@ require 'includes/helpers.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
+// Adding a person needs a sign-in, and a login at least 72 hours old (superadmins excepted). Adding yourself is "Create my entry".
+if (!$id) {
+    $me = current_user();
+    if (!$me) {
+        $_SESSION['login_next'] = '/stakeholders/person_form.php' . (isset($_GET['name']) ? '?name=' . rawurlencode((string)$_GET['name']) : '');
+        set_flash('info', 'Sign in to add someone. If you are not in the database yourself yet, sign in and choose Create my entry.');
+        redirect('login.php');
+    }
+    $oldEnough = is_superadmin($me);
+    if (!$oldEnough) {
+        $st = $pdo->prepare('SELECT TIMESTAMPDIFF(HOUR, created_at, NOW()) FROM users WHERE user_id = ?');
+        $st->execute([(int)$me['user_id']]);
+        $oldEnough = (int)$st->fetchColumn() >= 72;
+    }
+    if (!$oldEnough) {
+        set_flash('danger', 'You can add other people once your login is 72 hours old. You can add yourself now with Create my entry.');
+        redirect($me['person_id'] ? 'persons.php' : 'account.php');
+    }
+}
+
 $person = [
     'full_name'      => '',
     'title_before'   => '',
