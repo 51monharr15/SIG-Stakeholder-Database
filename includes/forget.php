@@ -32,7 +32,7 @@ function forget_person(PDO $pdo, int $pid, ?string $requestEmail): void {
         if ($p['orcid']) $pdo->prepare('INSERT IGNORE INTO do_not_list (hash, kind) VALUES (?, "orcid")')->execute([dnl_hash($p['orcid'])]);
 
         if (!empty($p['photo_file'])) delete_person_photo($pid);
-        $pdo->prepare('UPDATE persons SET full_name = ?, preferred_name = NULL, sort_as = ?, orcid = NULL, country = NULL, town = NULL, latitude = NULL, longitude = NULL,
+        $pdo->prepare('UPDATE persons SET full_name = ?, title_before = NULL, title_after = NULL, preferred_name = NULL, sort_as = ?, orcid = NULL, country = NULL, town = NULL, latitude = NULL, longitude = NULL,
                        photo_file = NULL, email = NULL, phone = NULL, address = NULL, notes = NULL, accept_messages = 0, unsubscribe_token = NULL WHERE person_id = ?')
             ->execute([FORGOTTEN_NAME, 'zzz ' . FORGOTTEN_NAME, $pid]);
         $pdo->prepare('UPDATE person_organisation_roles SET email = NULL, notes = NULL WHERE person_id = ?')->execute([$pid]);
