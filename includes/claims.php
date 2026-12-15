@@ -313,6 +313,26 @@ function find_person_clusters(PDO $pdo): array {
         $loose['Possibly the same|' . $parts[0] . ' ' . substr($parts[1], 0, 1)][] = $id;
     }
     $apply($loose);
+    // Possibly the same, spelled differently: family names one letter apart and given names that start alike
+    // (for example Freddie van Wijke and Frederike van Wijck), among entries not already matched
+    $split = [];
+    foreach ($people as $p) {
+        $id = (int)$p['person_id'];
+        if (isset($matched[$id])) continue;
+        $sk = name_sort_key((string)$p['full_name']);
+        if (strpos($sk, ',') === false) continue;
+        [$fam, $given] = array_map($norm, explode(',', $sk, 2));
+        if ($fam === '' || $given === '') continue;
+        $split[$id] = [str_replace(' ', '', $fam), preg_replace('/\s.*$/', '', $given)];
+    }
+    $sids = array_keys($split);
+    foreach ($sids as $x => $a) for ($y = $x + 1; $y < count($sids); $y++) {
+        $b = $sids[$y];
+        [$fa, $ga] = $split[$a]; [$fb, $gb] = $split[$b];
+        if (strlen($fa) < 5 || strlen($fb) < 5 || levenshtein($fa, $fb) > 1) continue;
+        if (substr($ga, 0, 3) !== substr($gb, 0, 3)) continue;
+        $apply(['Possibly the same, spelled differently|' . min($a, $b) . '-' . max($a, $b) => [$a, $b]]);
+    }
 
     $clusters = [];
     foreach ($byId as $id => $p) $clusters[$find($id)][] = $p;
