@@ -313,7 +313,7 @@ function find_person_clusters(PDO $pdo): array {
         $loose['Possibly the same|' . $parts[0] . ' ' . substr($parts[1], 0, 1)][] = $id;
     }
     $apply($loose);
-    // Possibly the same, spelled differently: family names one letter apart and given names that start alike
+    // Possibly the same, spelled differently: family names up to two letters apart and given names that start alike
     // (for example Freddie van Wijke and Frederike van Wijck), among entries not already matched
     $split = [];
     foreach ($people as $p) {
