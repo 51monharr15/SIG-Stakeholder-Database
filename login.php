@@ -4,6 +4,14 @@ require_once __DIR__ . '/includes/session.php';
 require 'includes/helpers.php';
 
 if (!empty($_GET['next'])) $_SESSION['login_next'] = (string)$_GET['next'];
+// Cancel goes back to the page the visitor came from (same site only), else the home page
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($ref && ($ref['host'] ?? '') === ($_SERVER['HTTP_HOST'] ?? '') && strpos($ref['path'] ?? '', '/stakeholders/') === 0 && strpos($ref['path'], 'login.php') === false) {
+        $_SESSION['login_back'] = $ref['path'] . (isset($ref['query']) ? '?' . $ref['query'] : '');
+    }
+}
+$cancelHref = $_SESSION['login_back'] ?? 'index.php';
 $providers = enabled_providers();
 $sent  = false;
 $error = '';
@@ -70,7 +78,7 @@ require 'includes/header.php';
     <?php endif; ?>
 
     <?php if ($sent): ?>
-      <div class="alert alert-success">Check your email for a sign-in link. It works once and lasts 30 minutes.</div>
+      <div class="alert alert-success">Check your email for a sign-in link. It works once and lasts 30 minutes.</div><p><a href="<?= h($cancelHref) ?>" class="btn btn-ghost">Cancel</a></p>
     <?php else: ?>
       <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
       <form method="POST">
@@ -80,7 +88,7 @@ require 'includes/header.php';
           <label for="email">or get a link via my email:</label>
           <input type="email" id="email" name="email" class="form-control" required autocomplete="email" placeholder="name@uni.edu" value="<?= h($_POST['email'] ?? '') ?>">
         </div>
-        <button type="submit" class="btn btn-primary">Email me a sign-in link</button>
+        <button type="submit" class="btn btn-primary">Email me a sign-in link</button> <a href="<?= h($cancelHref) ?>" class="btn btn-ghost">Cancel</a>
       </form>
     <?php endif; ?>
   </div>
