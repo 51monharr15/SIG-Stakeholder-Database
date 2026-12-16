@@ -51,7 +51,6 @@ require 'includes/header.php';
     <h1>Stroke Stakeholder Ecosystem</h1>
     <div class="subtitle">The Stroke Stakeholder Ecosystem Database is a joint venture between the Stroke Improvement Group (SIG) and the International Stroke Recovery and Rehabilitation Alliance (ISRRA). It aims to be a comprehensive list of the organisations, projects, frameworks and funders in the stroke world, and of the people connected with them. · <a href="start.php"><strong>New here? Getting started</strong></a> · <a href="help.php">User Guide</a></div>
   </div>
-  <br><a href="https://stroke.logicalmodel.net/flarum" target="_blank" class="btn btn-secondary">Visit the SIG Community<hr><br></a>
 </div>
 
 <?php show_flash(); ?>
@@ -143,23 +142,6 @@ require 'includes/header.php';
       <div style="margin-top:.75rem;">
         <a href="organisation_form.php" class="btn btn-sm btn-primary">Add organisation</a>
       </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header"><hr><h2>Quick Actions</h2></div>
-    <div class="card-body" style="display:flex;flex-wrap:wrap;gap:.5rem;">
-      <?php if (!current_user()): ?><p style="width:100%;margin:0 0 .25rem">The buttons below add records. Pressing a button asks you to sign in, then opens the page behind that button.</p><?php endif; ?>
-      <a href="person_form.php"              class="btn btn-primary btn-sm">Add person</a>
-      <a href="organisation_form.php"        class="btn btn-primary btn-sm">Add organisation</a>
-      <a href="project_form.php"             class="btn btn-primary btn-sm">Add project</a>
-      <a href="framework_form.php"           class="btn btn-primary btn-sm">Add framework</a>
-      <a href="domain_form.php"              class="btn btn-primary btn-sm">Add domain</a>
-      <a href="funding_scheme_form.php"      class="btn btn-primary btn-sm">Add funding scheme</a>
-      <a href="person_org_role_form.php"     class="btn btn-primary btn-sm">Add organisation role</a>
-      <a href="person_project_role_form.php" class="btn btn-primary btn-sm">Add project role</a>
-      <a href="entity_domain_form.php"       class="btn btn-primary btn-sm">Add domain tag</a>
-      <a href="project_funding_form.php"     class="btn btn-primary btn-sm">Add project funding</a>
     </div>
   </div>
 
