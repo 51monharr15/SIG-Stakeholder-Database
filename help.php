@@ -174,7 +174,7 @@ require 'includes/header.php';
   <li><strong>Who:</strong> anyone, for any entry that is about them. Use "Right to be Forgotten for (name)" at the foot of the entry.</li>
   <li><strong>If you have claimed the entry:</strong> sign in and press "I exercise my right to be forgotten". It is done at once.</li>
   <li><strong>If nobody has claimed the entry:</strong> nominate an email address and we send instructions to it. If that address is held on the entry, or belongs to the website of an organisation the entry is linked to, confirming the link does it at once. Otherwise an administrator checks first, and may ask a question only that person could answer.</li>
-  <li><strong>What it does:</strong> the name and personal details are deleted and the entry reads "Role holder has exercised their right to be forgotten". A post, such as a head of department, belongs to its organisation, so it stays listed without a name. A scrambled form of the email address and ORCID iD is kept so the person is not added again. It cannot be undone.</li>
+  <li><strong>What it does:</strong> the name and personal details are deleted and the entry reads "Role holder has exercised their right to be forgotten". A post, such as a head of department, belongs to its organisation, so it stays listed without a name. A scrambled form of the email address and ORCID iD is kept so the person is not added again. Being forgotten can only be reversed with the assistance of a system admin.</li>
 </ul>
 <h2 id="structure">15. How the information is structured</h2>
 <p>Main records, and the link tables that connect them:</p>

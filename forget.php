@@ -91,7 +91,7 @@ require 'includes/header.php';
   <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
   <?php if ($me && $pid && (int)$me['person_id'] === $pid): ?>
     <p>I am identified by the entry for <?= h($who) ?>, and I am signed in as <?= h($who) ?>. Pressing the button below replaces the name <?= h($who) ?> with "<?= h(FORGOTTEN_NAME) ?>", removes your contact details, ORCID iD, town, photo and notes, and deletes your sign-in. The posts you held stay listed against their organisations and projects, without your name.</p>
-    <form method="POST" onsubmit="return confirm('Replace the name <?= h(addslashes($who)) ?> and delete the personal details and sign-in for <?= h(addslashes($who)) ?>? This can\'t be undone.')"><?= csrf_field() ?>
+    <form method="POST" onsubmit="return confirm('Replace the name <?= h(addslashes($who)) ?> and delete the personal details and sign-in for <?= h(addslashes($who)) ?>? Being forgotten can only be reversed with the assistance of a system admin.')"><?= csrf_field() ?>
       <input type="hidden" name="person_id" value="<?= $pid ?>"><input type="hidden" name="do" value="self">
       <button class="btn btn-danger btn-danger-solid">I exercise my right to be forgotten</button></form>
   <?php else: ?>
